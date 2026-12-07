@@ -1,19 +1,18 @@
 cd ~/Documents/teledrive-repo/teledrive-main
 
-cat << 'EOF' > README.md
-<div align="center">
-  <img src="./docs/logo.png" alt="TeleDrive Aero-Prism Logo" width="130" height="130" />
+python3 - << 'EOF'
+upstream_url = "https://github.com" + "/senapati484/teledrive"
+
+readme = f"""<div align="center">
+  <img src="docs/logo.png" alt="TeleDrive Aero-Prism Logo" width="120" height="120" />
   <h1>TeleDrive</h1>
   <h3><em>Artificial-Unintellegence Edition</em></h3>
   <p>
     <strong>Unlimited personal cloud storage powered by your private Telegram channels</strong><br/>
     Google Drive-inspired UI • Automatic Telegram Channel Sync • Remote URL & TeraBox Streaming with 2 GiB Auto-Splitting
   </p>
-
   <p>
-    <a href="./LICENSE"><img src="https://shields.io" alt="License: GPL-3.0" /></a>
-    <img src="https://shields.io" alt="Platforms" />
-    <img src="https://shields.io" alt="By Artificial-Unintellegence" />
+    <code>License: GPL-3.0</code> • <code>Platforms: Linux | Windows | Android | macOS</code> • <code>By Artificial-Unintellegence</code>
   </p>
 </div>
 
@@ -73,10 +72,14 @@ npm run tauri build -- --bundles deb,appimage
 ## 📜 Credits & License
 
 * **Modified & Maintained By:** **Artificial-Unintellegence** (December 2026) — Google Drive UI redesign, automatic Telegram channel sync, and HTTP/TeraBox remote link streaming with 2 GiB auto-splitting.
-* **Original Upstream Project:** Based on `senapati484/teledrive` (`https://github.com`).
+* **Original Upstream Project:** Based on [senapati484/teledrive]({upstream_url}).
 * **License:** Distributed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](./LICENSE) for full terms.
+"""
+
+with open("README.md", "w", encoding="utf-8") as f:
+    f.write(readme)
 EOF
 
 git add README.md
-git commit -m "docs: move upstream attribution to bottom Credits & License section"
+git commit -m "docs: fix README logo path, clean native badges, and clickable upstream link"
 git push -u origin main
