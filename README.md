@@ -7,8 +7,11 @@
     Google Drive-Inspired Workspace • Automatic Telegram Channel Folder Sync • Remote URL & TeraBox Streaming with 2 GiB Auto-Splitting
   </p>
   <p>
-    <code>License: GNU GPL-3.0</code> • <code>Engine: Tauri v2 + Rust + React 19 + GramJS</code> • <code>By Artificial-Unintellegence</code>
+    <img src="https://shields.io" alt="License: GNU GPL-3.0" />
+    <img src="https://shields.io" alt="Engine" />
+    <img src="https://shields.io" alt="By Artificial-Unintellegence" />
   </p>
+
 </div>
 
 ---
