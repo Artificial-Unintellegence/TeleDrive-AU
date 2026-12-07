@@ -7,9 +7,9 @@
     Google Drive-Inspired Workspace • Automatic Telegram Channel Folder Sync • Remote URL & TeraBox Streaming with 2 GiB Auto-Splitting
   </p>
   <p>
-    <img src="https://shields.io" alt="License: GNU GPL-3.0" />
-    <img src="https://shields.io" alt="Engine" />
-    <img src="https://shields.io" alt="By Artificial-Unintellegence" />
+    <img src="https://img.shields.io/badge/License-GNU_GPL--3.0-2563EB?style=for-the-badge&logo=gnu&logoColor=white" alt="License: GNU GPL-3.0" />
+    <img src="https://img.shields.io/badge/Engine-Tauri_v2_%7C_Rust_%7C_React_19_%7C_GramJS-0891B2?style=for-the-badge&logo=rust&logoColor=white" alt="Engine" />
+    <img src="https://img.shields.io/badge/By-Artificial--Unintellegence-7C3AED?style=for-the-badge" alt="By Artificial-Unintellegence" />
   </p>
 
 </div>
@@ -101,7 +101,7 @@ Telegram gives every user virtually unlimited cloud storage inside private chann
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com
+git clone https://github.com/Artificial-Unintellegence/TeleDrive-AU.git
 cd TeleDrive-AU
 
 # 2. Install frontend dependencies & apply MTProto patches
