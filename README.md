@@ -115,7 +115,7 @@ npm run tauri build -- --bundles deb,appimage
 ## 📜 Attribution & Open-Source License
 
 * **Modified & Maintained By:** **Artificial-Unintellegence** (December 2026) — featuring the Google Drive-inspired interface overhaul, custom Aero-Prism `AU` visual identity, automatic Telegram channel folder mounting, and the Rust remote URL / TeraBox `2 GiB` streaming engine.
-* **Upstream Foundation:** Built upon the open-source codebase of [senapati484/teledrive](https://github.com).
+* **Upstream Foundation:** Built upon the open-source codebase of https://github.com/senapati484/teledrive.
 * **License:** In accordance with upstream copyleft terms, **TeleDrive-AU** is distributed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](./LICENSE) for complete license details.
 
 ---
