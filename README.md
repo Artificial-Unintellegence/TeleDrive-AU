@@ -1,51 +1,164 @@
 <div align="center">
-  <img src="docs/logo.png" alt="TeleDrive Logo" width="140" height="140" />
-  <h1>TeleDrive</h1>
+  <img src="docs/logo.png" alt="TeleDrive-AU Aero-Prism Logo" width="145" height="145" />
+  <h1>TeleDrive-AU</h1>
   <h3><em>Artificial-Unintellegence Edition</em></h3>
-  <p><strong>Turn your private Telegram channels into a fast, unlimited, zero-server personal cloud drive.</strong></p>
-  <p><code>License: GPL-3.0</code> • <code>Engine: Tauri v2 + Rust + React 19 + GramJS</code> • <code>By Artificial-Unintellegence</code></p>
+  <p>
+    <strong>Unlimited personal cloud storage powered by your private Telegram channels</strong><br/>
+    Google Drive-Inspired Workspace • Automatic Telegram Channel Folder Sync • Remote URL & TeraBox Streaming with 2 GiB Auto-Splitting
+  </p>
+  <p>
+    <code>License: GNU GPL-3.0</code> • <code>Engine: Tauri v2 + Rust + React 19 + GramJS</code> • <code>By Artificial-Unintellegence</code>
+  </p>
 </div>
 
 ---
 
-## 🌟 Why TeleDrive?
-TeleDrive transforms your private Telegram channels into a Google Drive-inspired workspace with zero backend servers or subscription fees.
+## 🌟 Why TeleDrive-AU?
 
-* **🚀 Direct MTProto Connection:** Encrypted direct connection to Telegram data centers with zero third-party relay servers.
-* **📺 Instant Channel Access:** Automatically mounts existing Telegram channels as folders in **My Drive** so your saved movies and files appear right after login.
-* **⚡ Native Rust + Tauri v2 Speed:** Lightweight desktop and mobile experience with biometric/PIN app locks and offline IndexedDB catalog caching.
+Telegram gives every user virtually unlimited cloud storage inside private channels—but browsing large media collections, organizing folders, and uploading massive files from remote links feels clunky in a chat interface. **TeleDrive-AU** turns your private Telegram channels into a fast, native desktop and mobile cloud drive with zero server costs:
+
+* **🚀 Zero Relay Servers:** Connects directly from your device to Telegram's MTProto servers over TLS—no middleman backend, no monthly storage fees, and no upload bandwidth throttling.
+* **📺 Instant Telegram Channel Sync:** Automatically detects your existing private Telegram channels (such as your Movies or Media archives) and mounts them as folders inside **My Drive** right after login.
+* **⚡ Native Rust + Tauri v2 Performance:** Ultra-low memory footprint, hardware biometric / PIN app lock, and instant offline browsing powered by an IndexedDB local catalog cache.
 
 ---
 
 ## ✨ Complete Feature Showcase
 
-### 1. 🎨 Google Drive-Inspired Workspace
-* Clean left navigation rail (`My Drive`, `Recent`, `Starred`, `Trash`, `Backups`, `Settings`) with a prominent **`+ New`** action menu.
-* Responsive **Grid** and **List** views, instant search, breadcrumb navigation, and custom **Aero-Prism `AU`** branding.
+### 1. 🎨 Google Drive-Inspired Workspace & Aero-Prism Identity
+* Familiar left navigation rail (`My Drive`, `Recent`, `Starred`, `Trash`, `Backups`, `Settings`) paired with a floating **`+ New`** quick-action menu.
+* Switch effortlessly between rich **Grid** thumbnails and dense **List** views, navigate nested folders via interactive breadcrumbs, and filter files in real time.
+* Custom **Aero-Prism `AU`** icon suite and refined dark/light surface styling.
 
 ### 2. 📺 Automatic Telegram Channel Folder Sync
-* Automatically detects your private Telegram channels and mounts them as top-level folders in **My Drive**—no re-uploading required.
-* Stream or download previously saved movies, videos, and documents immediately, with non-destructive trashing protection.
+* Automatically mounts your existing private Telegram channels as top-level folders in **My Drive** on sign-in—no manual importing or re-uploading required.
+* Browse, stream, and download previously saved movies, series, and documents immediately, with built-in protection so trashing an imported item never deletes unrelated messages in your drive.
 
-### 3. 📦 Smart Multi-Part File Handling (`> 2 GiB / 4 GiB`)
-* Automatically splits oversized files into deterministic ordered segments and seamlessly reassembles them on download or playback.
-* Built-in SHA-256 duplicate detection avoids re-uploading identical files already stored in your drive.
+### 3. 🔗 Upload from URL & TeraBox (`2 GiB` Auto-Splitting) *(Active Development)*
+* Paste direct HTTP/HTTPS download links or TeraBox share URLs (`terabox.com`, `1024terabox.com`, `teraboxapp.com`) to stream remote files straight into your Telegram cloud via Rust (`src-tauri`) without loading 4 GB+ files into RAM.
+* Automatically slices oversized files at exact **2 GiB** boundaries into ordered Telegram parts and registers them as **one unified file entry** in your drive.
 
 ### 4. 🖥️ Universal In-App File Previewer
-* Built-in viewers for video/audio streaming, multi-page PDFs, Office documents (`.docx`, `.xlsx`, `.pptx`), eBooks (`.epub`), code files with syntax highlighting, and interactive archives (`.zip`, `.tar.gz`, `.apk`).
+* **Media Streaming:** Stream videos and audio directly from Telegram chunks without waiting for the entire file to finish downloading.
+* **Documents & Office Suite:** Native viewers for multi-page PDFs, Word documents (`.docx`, `.odt`), spreadsheets (`.xlsx`, `.csv`), presentations (`.pptx`), and eBooks (`.epub`).
+* **Code & Archives:** Syntax-highlighted code viewer (`50+` languages) and interactive archive explorer (`.zip`, `.tar.gz`, `.7z`, `.apk`).
 
-### 5. 🔒 Privacy, Security & Multi-Account Support
-* Optional zero-knowledge client-side encryption (**TDE1 AES-256-GCM**) before files leave your device.
-* Hardware biometric / PIN lock screen and isolated multi-account switching.
+### 5. 🔒 Zero-Knowledge Privacy, Security & Multi-Account
+* Optional client-side **TDE1 AES-256-GCM** encryption so files are encrypted on your device before ever touching Telegram.
+* Native hardware biometric authentication, customizable PIN lock screen, and isolated multi-account switching.
 ---
 
-## 🚧 Roadmap & Features
-* **Live:** Google Drive-style UI with Aero-Prism branding, auto Telegram channel folder sync, and a >2 GiB multi-part streaming/preview engine.
-* **In Progress:** Direct link and TeraBox URL streaming via Rust with automatic large-file splitting.
-* **Planned:** Cross-platform release binaries for Windows, Android, and macOS.
+## 🚧 Development Roadmap & Status
 
-## ⚙️ Architecture Overview
-Built on a React 19 + Tailwind UI front-end communicating with a Tauri v2 Rust Core and a GramJS MTProto Engine for direct TLS Telegram channel sync and indexing.
+| Module | Status | Details |
+| :--- | :--- | :--- |
+| **Google Drive-Style UI & Aero-Prism Branding** | ✅ **Live** | Navigation rail, `+ New` quick menu, Grid/List views, and custom icon set |
+| **Automatic Telegram Channel Folder Sync** | ✅ **Live** | Auto-mounts existing private Telegram channels into My Drive on login |
+| **`> 2 GiB / 4 GiB` Multi-Part Engine & Previewer** | ✅ **Live** | Ordered segment splitting, unified catalog indexing, and instant media streaming |
+| **Linux Native Packages (`.deb` & `.AppImage`)** | ✅ **Live** | Tested and verified on Ubuntu / Debian / Linux Mint (`amd64`) |
+| **Upload from Link & TeraBox (`1024terabox`)** | 🔄 **In Progress** | Rust range streamer built; finalizing mirror & `ndus` cookie link resolution |
+| **Windows, Android & macOS Release Binaries** | 📅 **Planned** | Cross-platform `.exe`/`.msi`, `.apk`, and universal `.dmg` packages |
 
-## 🚀 Quick Start & Build
-For Debian/Ubuntu/Mint (.deb) or Portable (.AppImage) installation steps, as well as full developer build instructions and licensing details, please refer to the original repository at [senapati484/teledrive](https://github.com).
+---
+
+## ⚙️ System Architecture
+
+```text
+┌──────────────────────────────────────────────────────────────────────┐
+│                     React 19 + Tailwind CSS v4 UI                    │
+│   ┌───────────────────────┐            ┌─────────────────────────┐   │
+│   │   Zustand + IndexedDB │            │  GramJS MTProto Engine  │   │
+│   │   (Schema v3 Catalog) │            │  (512 KiB Pipelining)   │   │
+│   └───────────┬───────────┘            └────────────┬────────────┘   │
+└───────────────┼─────────────────────────────────────┼────────────────┘
+                │ Tauri v2 IPC                        │ Direct TLS 443
+┌───────────────▼───────────┐            ┌────────────▼────────────────┐
+│     Tauri v2 Rust Core    │            │      Telegram Cloud API     │
+│  • Stronghold Key Vault   │            │  • Private Storage Channel  │
+│  • Remote Range Streamer  │            │  • Imported Media Channels  │
+└───────────────────────────┘            └─────────────────────────────┘
+```
+
+1. **Direct MTProto Transport:** Authenticates directly with Telegram data centers over TLS port `443`—zero intermediate servers.
+2. **Pipelined Chunk Streaming:** Transfers files in `512 KiB` chunks with adaptive `FloodWait` handling, SHA-256 deduplication, and automatic `2 GiB` boundary splitting.
+3. **Pinned Schema v3 Catalog:** Stores your virtual folder hierarchy inside a compressed JSON index pinned to your private channel and mirrored locally in IndexedDB for instant startup.
+
+---
+
+## 🚀 Quick Start & Installation
+
+### 🐧 Linux (`amd64` / `x86_64`)
+
+| Package Format | Best For | Installation Command |
+| :--- | :--- | :--- |
+| **Debian Package (`.deb`)** | Ubuntu, Debian, Linux Mint, Pop!_OS | `sudo apt install ./TeleDrive_0.1.6_amd64.deb` |
+| **Portable AppImage (`.AppImage`)** | Fedora, Arch, openSUSE, or no-install runs | `chmod +x TeleDrive_0.1.6_amd64.AppImage && ./TeleDrive_0.1.6_amd64.AppImage` |
+
+### 🛠️ Building from Source
+
+```bash
+# 1. Clone the repository
+git clone https://github.com
+cd TeleDrive-AU
+
+# 2. Install frontend dependencies & apply MTProto patches
+npm install
+
+# 3. Launch in desktop development mode
+npm run tauri dev
+
+# 4. Build production Linux installers (.deb & .AppImage)
+npm run tauri build -- --bundles deb,appimage
+```
+---
+
+## 📜 Attribution & Open-Source License
+
+* **Modified & Maintained By:** **Artificial-Unintellegence** (December 2026) — featuring the Google Drive-inspired interface overhaul, custom Aero-Prism `AU` visual identity, automatic Telegram channel folder mounting, and the Rust remote URL / TeraBox `2 GiB` streaming engine.
+* **Upstream Foundation:** Built upon the open-source codebase of [senapati484/teledrive](https://github.com).
+* **License:** In accordance with upstream copyleft terms, **TeleDrive-AU** is distributed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](./LICENSE) for complete license details.
+
+---
+
+## ⌨️ Keyboard Shortcuts
+
+| Shortcut | Action |
+| :--- | :--- |
+| `/` or `Ctrl + F` | Focus instant drive search bar |
+| `Ctrl + A` | Select all files and folders in current view |
+| `Ctrl + D` | Download selected items |
+| `F2` | Rename selected file or folder |
+| `Delete` / `Backspace` | Move selected items to Trash |
+| `Esc` | Clear active selection or close modal |
+
+---
+
+## ❓ Frequently Asked Questions
+
+**Q: Does TeleDrive-AU upload my files to any third-party server?**  
+No. All authentication and file transfers happen directly between your device and Telegram's official MTProto servers over encrypted TLS connections.
+
+**Q: Will my existing Telegram channel movies appear automatically?**  
+Yes. Once you sign in, TeleDrive-AU automatically detects your private Telegram channels and mounts them as folders in **My Drive** so you can stream or download existing videos immediately without re-uploading.
+
+**Q: How does the 2 GiB splitting work for 4 GB+ files?**  
+Standard Telegram accounts have a 2 GiB per-message file limit. TeleDrive-AU automatically splits larger files into ordered 2 GiB segments during upload and indexes them as **one single unified file** in your drive, seamlessly reassembling the stream whenever you play or download it.
+
+**Q: Why do some TeraBox (`1024terabox.com`) links require a cookie?**  
+TeraBox frequently restricts unauthenticated automated downloads on large files. Adding your browser's `ndus` cookie under **Settings → Remote Links & TeraBox** allows the Rust backend to resolve direct download streams reliably.
+
+---
+
+## 🤝 Contributing & Feedback
+
+Contributions, bug reports, and feature ideas are always welcome:
+* **Report Bugs:** Open an issue with your OS version, steps to reproduce, and any console logs.
+* **Suggest Improvements:** Share ideas for new cloud connectors, UI refinements, or platform packaging.
+* **Pull Requests:** Fork the repository, create a feature branch, verify `npm test` and `cargo check` pass, and submit a PR.
+
+---
+
+<div align="center">
+  <p><strong>Crafted by Artificial-Unintellegence</strong></p>
+  <p><sub>Disclaimer: TeleDrive-AU is an independent open-source client and is not affiliated with, sponsored by, or endorsed by Telegram FZ-LLC or TeraBox.</sub></p>
+</div>
