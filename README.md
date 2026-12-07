@@ -1,3 +1,6 @@
+cd ~/Documents/teledrive-repo/teledrive-main
+
+cat << 'EOF' > README.md
 <div align="center">
   <img src="./docs/logo.png" alt="TeleDrive Aero-Prism Logo" width="130" height="130" />
   <h1>TeleDrive</h1>
@@ -9,16 +12,10 @@
 
   <p>
     <a href="./LICENSE"><img src="https://shields.io" alt="License: GPL-3.0" /></a>
-    <a href="https://github.com"><img src="https://shields.io" alt="Platforms" /></a>
-    <a href="https://github.com"><img src="https://shields.io" alt="Original Repo" /></a>
+    <img src="https://shields.io" alt="Platforms" />
+    <img src="https://shields.io" alt="By Artificial-Unintellegence" />
   </p>
 </div>
-
----
-
-> **⚖️ Open-Source Attribution & GPL-3.0 Notice**  
-> This project (**`Artificial-Unintellegence/teledrive`**) is a modified derivative of **[senapati484/teledrive](https://github.com)**, updated in **December 2026** by **Artificial-Unintellegence**.  
-> In compliance with the **GNU General Public License v3.0 (GPL-3.0)**, all source code and modifications remain open-source under **[GPL-3.0](./LICENSE)**.
 
 ---
 
@@ -36,14 +33,12 @@
 
 ## 🚀 Quick Start & Installation
 
-### 🐧 Linux (Available Now)
+### 🐧 Linux
 
 | Package Type | Architecture | Install Command |
 | :--- | :--- | :--- |
 | **Debian / Ubuntu / Mint (`.deb`)** | `amd64` (`x86_64`) | `sudo apt install ./TeleDrive_0.1.6_amd64.deb` |
 | **Portable AppImage (`.AppImage`)** | `amd64` (`x86_64`) | `chmod +x TeleDrive_0.1.6_amd64.AppImage && ./TeleDrive_0.1.6_amd64.AppImage` |
-
-Download installers from the **[Releases Page](https://github.com)**.
 
 ---
 
@@ -62,8 +57,6 @@ Download installers from the **[Releases Page](https://github.com)**.
 
 ### 2. Run Locally in Dev Mode
 ```bash
-git clone https://github.com
-cd teledrive
 npm install
 npm run tauri dev
 ```
@@ -79,6 +72,11 @@ npm run tauri build -- --bundles deb,appimage
 
 ## 📜 Credits & License
 
-* **Original Upstream Project:** [https://github.com](https://github.com)
-* **UI Overhaul, Channel Sync & Remote Link Engine (Dec 2026):** **Artificial-Unintellegence**
-* **License:** [GNU General Public License v3.0 (GPL-3.0)](./LICENSE)
+* **Modified & Maintained By:** **Artificial-Unintellegence** (December 2026) — Google Drive UI redesign, automatic Telegram channel sync, and HTTP/TeraBox remote link streaming with 2 GiB auto-splitting.
+* **Original Upstream Project:** Based on `senapati484/teledrive` (`https://github.com`).
+* **License:** Distributed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](./LICENSE) for full terms.
+EOF
+
+git add README.md
+git commit -m "docs: move upstream attribution to bottom Credits & License section"
+git push -u origin main
