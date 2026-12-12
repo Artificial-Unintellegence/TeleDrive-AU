@@ -92,8 +92,8 @@ export const EmptyState = React.memo(function EmptyState({
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-6 md:p-8 text-center max-w-md mx-auto select-none animate-slide-up-fade">
       <div className="relative mb-5 sm:mb-6">
-        <div className="absolute inset-0 bg-indigo-500/40 dark:bg-indigo-600/30 blur-xl rounded-full scale-150 animate-pulse pointer-events-none" />
-        <div className="relative p-5 sm:p-6 rounded-3xl bg-indigo-600/10 dark:bg-indigo-900/50 border border-indigo-500/20 dark:border-indigo-500/40 shadow-lg">
+        <div className="absolute inset-0 bg-indigo-500/20 dark:bg-indigo-600/20 blur-2xl rounded-full scale-150 animate-pulse pointer-events-none" />
+        <div className="relative p-5 sm:p-6 rounded-3xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-[0_2px_10px_rgba(15,23,42,0.05)] hover:shadow-[0_10px_25px_rgba(15,23,42,0.08)] transition-all duration-200 ease-out hover:-translate-y-0.5">
           <Icon className="h-10 w-10 sm:h-12 sm:w-12 text-indigo-400 dark:text-indigo-300 stroke-[1.5]" />
         </div>
       </div>

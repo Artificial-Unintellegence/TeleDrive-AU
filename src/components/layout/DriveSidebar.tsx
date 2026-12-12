@@ -25,12 +25,13 @@ interface DriveSidebarProps {
   handleSidebarDragEnter: (e: React.DragEvent, path: string) => void;
   handleSidebarDragLeave: (e: React.DragEvent) => void;
   handleSidebarDrop: (e: React.DragEvent, path: string) => void;
+  onImportCloud?: () => void;
 }
 
 /**
  * Enhanced Google Drive-style Sidebar with:
  * - Rounded pill navigation (My Drive, Recent, Starred, Remote Transfers, Trash, Backups, Settings)
- * - + New primary action button with dropdown (New Folder, Upload File, Upload Folder, Upload from Link / TeraBox)
+ * - + New primary action button with dropdown (New Folder, Upload File, Upload Folder; cloud imports live in Import from Cloud)
  * - Telegram Cloud status card with Artificial-Unintellegence badge at bottom
  */
 export const DriveSidebar = React.memo(function DriveSidebar({
@@ -47,6 +48,7 @@ export const DriveSidebar = React.memo(function DriveSidebar({
   handleSidebarDragEnter,
   handleSidebarDragLeave,
   handleSidebarDrop,
+  onImportCloud,
 }: DriveSidebarProps) {
   const location = useLocation();
   const { t } = useTranslation("drive");
@@ -71,11 +73,20 @@ export const DriveSidebar = React.memo(function DriveSidebar({
             location.pathname === item.path ||
             (item.path === "/drive/my-drive" && location.pathname.startsWith("/drive/folder/")) ||
             (item.path === "/drive/backups" && location.pathname.startsWith("/drive/backups"));
+          const isCloudImport = item.path === "/drive/cloud-import";
           return (
             <Link
               key={item.label}
               to={item.path}
-              onClick={() => isMobile && setSidebarOpen(false)}
+              onClick={(e) => {
+                if (isCloudImport) {
+                  e.preventDefault();
+                  onImportCloud?.();
+                  if (isMobile) setSidebarOpen(false);
+                  return;
+                }
+                if (isMobile) setSidebarOpen(false);
+              }}
               onDragOver={(e) => handleSidebarDragOver(e, item.path)}
               onDragEnter={(e) => handleSidebarDragEnter(e, item.path)}
               onDragLeave={handleSidebarDragLeave}
@@ -95,10 +106,10 @@ export const DriveSidebar = React.memo(function DriveSidebar({
                 "flex items-center gap-3.5 px-4 rounded-full text-sm font-medium transition-colors select-none cursor-pointer",
                 isMobile || isTouchInput ? "h-11" : "h-11 sm:h-10",
                 isActive
-                  ? "bg-indigo-600/90 text-white font-semibold shadow-indigo-500/20 dark:bg-indigo-500/80 dark:shadow-indigo-500/40 outline outline-2 outline-indigo-500/10 hover:bg-indigo-600/95 dark:hover:bg-indigo-600/75"
+                  ? "bg-indigo-600/90 text-white font-semibold shadow-[0_2px_10px_rgba(15,23,42,0.05)] hover:shadow-[0_10px_25px_rgba(15,23,42,0.08)] dark:bg-indigo-500/80 dark:shadow-indigo-500/30 outline outline-2 outline-indigo-500/10 hover:bg-indigo-600/95 dark:hover:bg-indigo-600/75 active:scale-[0.98] transition-all duration-200 ease-out"
                   : sidebarDragOverPath === item.path
                   ? "bg-indigo-500/50 text-[#001d35] dark:bg-indigo-500/40 dark:text-[#c2e7ff]"
-                  : "text-[#444746] dark:text-[#c4c746] hover:bg-[var(--muted)] dark:hover:bg-[var(--muted-two)] hover:text-[#1f1f1f] dark:hover:text-[#e3e3e3] shadow-sm hover:shadow-indigo-500/10 dark:hover:shadow-indigo-500/20"
+                  : "text-[#444746] dark:text-[#c4c746] hover:bg-[var(--muted)] dark:hover:bg-[var(--muted-two)] hover:text-[#1f1f1f] dark:hover:text-[#e3e3e3] shadow-[0_2px_10px_rgba(15,23,42,0.05)] hover:shadow-[0_10px_25px_rgba(15,23,42,0.08)] active:scale-[0.98] transition-all duration-200 ease-out"
               )}
             >
               <Icon
@@ -140,7 +151,7 @@ export const DriveSidebar = React.memo(function DriveSidebar({
       </nav>
 
       {/* Storage panel: Google Drive Cloud Storage meter */}
-      <div className="px-4 pb-[max(var(--safe-area-bottom,0px),20px)] pt-3.5 space-y-2.5 select-none border-t border-slate-200/50 dark:border-white/[0.06]">
+      <div className="px-4 pb-[max(var(--safe-area-bottom,0px),20px)] pt-3.5 space-y-2.5 select-none border-t border-slate-200/80 dark:border-slate-800/80 bg-white/70 dark:bg-black/30 backdrop-blur-md rounded-2xl mx-2 mb-2 shadow-[0_2px_10px_rgba(15,23,42,0.05)] hover:shadow-[0_10px_25px_rgba(15,23,42,0.08)] transition-all duration-200 ease-out">
         <div className="flex items-center gap-2 text-xs font-semibold text-[#444746] dark:text-[#c4c746]">
           <Cloud className="h-4.5 w-4.5 text-indigo-600 dark:text-[#a8c7fa]" />
           <span>{t("sidebar.storage", "Storage")}</span>

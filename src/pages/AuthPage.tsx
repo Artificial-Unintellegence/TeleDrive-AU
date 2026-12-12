@@ -1564,7 +1564,7 @@ export default function AuthPage() {
             variant="ghost"
             size="sm"
             onClick={() => setProxyOpen(true)}
-            className="h-10 sm:h-8.5 px-3 sm:px-2.5 rounded-full text-xs font-medium text-muted-foreground hover:text-foreground bg-secondary/50 hover:bg-secondary/80 border border-border/50 transition-all flex items-center gap-1.5 cursor-pointer max-w-[168px]"
+            className="h-10 sm:h-8.5 px-3 sm:px-2.5 rounded-full text-xs font-medium text-muted-foreground hover:text-foreground bg-secondary/50 hover:bg-secondary/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 transition-all duration-200 ease-out flex items-center gap-1.5 cursor-pointer max-w-[168px] active:scale-[0.98]"
             title={t("proxy.tooltip", "Configure Telegram MTProto / SOCKS5 proxy")}
           >
             <span className="relative flex items-center justify-center shrink-0">
@@ -1586,7 +1586,7 @@ export default function AuthPage() {
               type="button"
               variant="ghost"
               size="sm"
-              className="h-10 sm:h-8.5 px-3 sm:px-2.5 rounded-full text-xs font-medium text-muted-foreground hover:text-foreground bg-secondary/50 hover:bg-secondary/80 border border-border/50 transition-all flex items-center gap-1.5 cursor-pointer"
+              className="h-10 sm:h-8.5 px-3 sm:px-2.5 rounded-full text-xs font-medium text-muted-foreground hover:text-foreground bg-secondary/50 hover:bg-secondary/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 transition-all duration-200 ease-out flex items-center gap-1.5 cursor-pointer active:scale-[0.98]"
             >
               <Languages className="h-3.5 w-3.5 text-[#0B57D0] dark:text-[#A8C7FA]" />
               <span>
@@ -1643,7 +1643,7 @@ export default function AuthPage() {
           </Link>
         </div>
 
-        <div className="w-full bg-white dark:bg-[#141517] rounded-2xl sm:rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.05)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.6)] p-4 sm:p-5 transition-all duration-300">
+        <div className="w-full bg-white/95 dark:bg-[#141517]/95 backdrop-blur-md rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-[0_2px_10px_rgba(15,23,42,0.05)] dark:shadow-[0_16px_44px_rgba(0,0,0,0.6)] hover:shadow-[0_10px_25px_rgba(15,23,42,0.08)] p-4 sm:p-5 transition-all duration-300 ease-out">
           {error && (
             <div className="mb-3 space-y-2">
               <ErrorBanner message={error} />

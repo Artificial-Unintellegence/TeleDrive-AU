@@ -45,7 +45,8 @@ import {
 } from "@/lib/upload/uploadManager";
 import { UploadProgressPanel } from "@/components/upload/UploadProgressPanel";
 import { BackupProgressOverlay } from "@/components/backup/BackupProgressOverlay";
-import { UploadFromLinkModal } from "@/components/upload/UploadFromLinkModal";
+import CloudImportModal from "@/components/drive/CloudImportModal";
+import { CloudImportEmptyBanner } from "@/components/drive/CloudImportEmptyBanner";
 import { downloadFileFromTelegram } from "@/lib/telegram/downloader";
 import { downloadSelectionAsZip } from "@/lib/telegram/zipDownloader";
 import { FilePreviewModal } from "@/components/preview/FilePreviewModal";
@@ -224,9 +225,9 @@ export default function DriveLayout() {
   const [previewFile, setPreviewFile] = useState<TeleFile | null>(null);
   const [previewInitialEditMode, setPreviewInitialEditMode] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const [mobileActionsOpen, setMobileActionsOpen] = useState(false);
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [cloudImportOpen, setCloudImportOpen] = useState(false);
   
   const [isDragging, setIsDragging] = useState(false);
   const [sidebarDragOverPath, setSidebarDragOverPath] = useState<string | null>(null);
@@ -313,9 +314,8 @@ export default function DriveLayout() {
   useEffect(() => {
     const handlePopState = () => {
       // If any modal is active, close them and consume the back action
-      if (shortcutsOpen || mobileActionsOpen || previewFile) {
+      if (shortcutsOpen || previewFile) {
         setShortcutsOpen(false);
-        setMobileActionsOpen(false);
         setPreviewFile(null);
       }
     };
@@ -324,7 +324,7 @@ export default function DriveLayout() {
     return () => {
       window.removeEventListener("popstate", handlePopState);
     };
-  }, [shortcutsOpen, mobileActionsOpen, previewFile]);
+  }, [shortcutsOpen, previewFile]);
 
   // Hook up keyboard shortcuts
   useKeyboardShortcuts({
@@ -400,13 +400,6 @@ export default function DriveLayout() {
       triggerFolderPicker();
     };
 
-    const handleUploadFromLinkTrigger = () => {
-      setMobileSearchOpen(false);
-      setPreviewFile(null);
-      setPreviewInitialEditMode(false);
-      window.dispatchEvent(new CustomEvent("teledrive-show-upload-from-link"));
-    };
-
     const handleDownloadTrigger = (e: Event) => {
       const file = (e as CustomEvent).detail as TeleFile;
       if (!file) return;
@@ -473,22 +466,15 @@ export default function DriveLayout() {
 
     window.addEventListener("teledrive-trigger-upload", handleUploadTrigger);
     window.addEventListener("teledrive-trigger-folder-upload", handleFolderUploadTrigger);
-    window.addEventListener("teledrive-trigger-upload-from-link", handleUploadFromLinkTrigger);
     window.addEventListener("teledrive-download-file", handleDownloadTrigger);
     window.addEventListener("teledrive-preview-file", handlePreviewTrigger);
     window.addEventListener("teledrive-edit-file", handleEditTrigger);
     window.addEventListener("teledrive-refresh-files", handleRefreshFiles);
     window.addEventListener("teledrive-sidebar-drop-action", handleInternalSidebarDrop);
     
-    // Show Upload from Link modal when triggered
-    window.addEventListener("teledrive-show-upload-from-link", () => {
-      setMobileActionsOpen(true);
-    });
-    
     return () => {
       window.removeEventListener("teledrive-trigger-upload", handleUploadTrigger);
       window.removeEventListener("teledrive-trigger-folder-upload", handleFolderUploadTrigger);
-      window.removeEventListener("teledrive-trigger-upload-from-link", handleUploadFromLinkTrigger);
       window.removeEventListener("teledrive-download-file", handleDownloadTrigger);
       window.removeEventListener("teledrive-preview-file", handlePreviewTrigger);
       window.removeEventListener("teledrive-edit-file", handleEditTrigger);
@@ -545,6 +531,7 @@ export default function DriveLayout() {
   const setSidebarOpen = useUIStore((state) => state.setSidebarOpen);
 
   const files = useFileStore((state) => state.files);
+  const currentFolder = useFileStore((state) => state.currentFolder);
   const draggedItemIds = useFileStore((state) => state.draggedItemIds);
 
   useEffect(() => {
@@ -647,6 +634,7 @@ export default function DriveLayout() {
     }> = [
       { label: t("nav.myDrive"),  icon: HardDrive, path: "/drive/my-drive",  badge: totalCount, dropTarget: "nav:/drive/my-drive" },
       { label: t("nav.recent"),   icon: Clock,      path: "/drive/recent", dropTarget: null, badge: null },
+      { label: t("nav.importCloud"), icon: Cloud, path: "/drive/cloud-import", badge: null, dropTarget: null },
       { label: t("nav.starred"),  icon: Star,       path: "/drive/starred",   badge: starredCount, dropTarget: "nav:/drive/starred" },
       { label: t("nav.archived"), icon: Archive,    path: "/drive/archived",  badge: archivedCount, dropTarget: "nav:/drive/archived" },
       { label: t("nav.trash"),    icon: Trash2,     path: "/drive/trash",     badge: trashCount, dropTarget: "nav:/drive/trash" },
@@ -716,7 +704,7 @@ export default function DriveLayout() {
       
       {/* Topbar: Mobile Google Drive Search Pill & Desktop Workspace App Bar */}
       {isMobile ? (
-        <header className="relative z-40 flex items-center pl-[max(0.625rem,var(--safe-area-left,0px))] pr-[max(0.625rem,var(--safe-area-right,0px))] sm:px-3 h-[calc(3.75rem+var(--safe-area-top,0px))] pt-[var(--safe-area-top,0px)] pb-1.5 shrink-0 bg-background select-none">
+        <header className="relative z-40 flex items-center pl-[max(0.625rem,var(--safe-area-left,0px))] pr-[max(0.625rem,var(--safe-area-right,0px))] sm:px-3 h-[calc(3.75rem+var(--safe-area-top,0px))] pt-[var(--safe-area-top,0px)] pb-1.5 shrink-0 bg-background/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 select-none">
           {mobileSearchOpen ? (
             <div className="flex-1 flex items-center gap-2 animate-in fade-in duration-150">
               <Button
@@ -776,6 +764,7 @@ export default function DriveLayout() {
                       handleSidebarDragEnter={handleSidebarDragEnter}
                       handleSidebarDragLeave={handleSidebarDragLeave}
                       handleSidebarDrop={handleSidebarDrop}
+                      onImportCloud={() => setCloudImportOpen(true)}
                     />
                   </SheetContent>
                 </Sheet>
@@ -821,7 +810,7 @@ export default function DriveLayout() {
         </header>
       ) : (
         /* Desktop & Tablet Topbar */
-        <header className="relative z-40 flex items-center justify-between pl-[var(--safe-area-left,0px)] pr-[max(0.75rem,var(--safe-area-right,0px))] lg:pr-[max(1rem,var(--safe-area-right,0px))] h-[calc(4rem+var(--safe-area-top,0px))] pt-[var(--safe-area-top,0px)] shrink-0 bg-background border-b md:border-b-0 border-slate-200/60 dark:border-white/[0.08] select-none">
+        <header className="relative z-40 flex items-center justify-between pl-[var(--safe-area-left,0px)] pr-[max(0.75rem,var(--safe-area-right,0px))] lg:pr-[max(1rem,var(--safe-area-right,0px))] h-[calc(4rem+var(--safe-area-top,0px))] pt-[var(--safe-area-top,0px)] shrink-0 bg-background/90 backdrop-blur-md border-b md:border-b-0 border-slate-200/80 dark:border-slate-800/80 select-none">
           <div className="md:w-[var(--sidebar-width)] px-4 flex items-center shrink-0 min-w-0">
             <Link to="/drive/my-drive" className="flex items-center gap-2.5 group">
               <img
@@ -918,6 +907,7 @@ export default function DriveLayout() {
               handleSidebarDragEnter={handleSidebarDragEnter}
               handleSidebarDragLeave={handleSidebarDragLeave}
               handleSidebarDrop={handleSidebarDrop}
+              onImportCloud={() => setCloudImportOpen(true)}
             />
           </aside>
         )}
@@ -927,7 +917,7 @@ export default function DriveLayout() {
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
-          className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden bg-surface dark:bg-surface md:mr-3 md:mb-3 lg:mr-4 lg:mb-4 md:rounded-[20px] md:border md:border-slate-200/60 md:dark:border-white/[0.08] md:shadow-xs border-0 pb-[calc(var(--mobile-nav-height)+var(--safe-area-bottom,0px)+4.5rem)] md:pb-[var(--safe-area-bottom,0px)] relative z-10"
+          className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden bg-surface/95 backdrop-blur-md dark:bg-surface/95 md:mr-3 md:mb-3 lg:mr-4 lg:mb-4 md:rounded-[20px] md:border md:border-slate-200/80 md:dark:border-slate-800/80 md:shadow-[0_2px_10px_rgba(15,23,42,0.05)] md:hover:shadow-[0_10px_25px_rgba(15,23,42,0.08)] border-0 pb-[calc(var(--mobile-nav-height)+var(--safe-area-bottom,0px)+4.5rem)] md:pb-[var(--safe-area-bottom,0px)] relative z-10 transition-all duration-200 ease-out"
         >
           <IndexLoadBanner />
           {/* Mobile FAB */}
@@ -948,6 +938,16 @@ export default function DriveLayout() {
             </div>
           )}
           <div className="animate-slide-up-fade min-h-full w-full min-w-0">
+            {files.length === 0 && currentFolder !== "/" && (
+              <CloudImportEmptyBanner
+                visible={true}
+                onDismiss={() => {
+                  // Dismissal is handled by component internal state; keep a
+                  // session flag so it doesn't reappear this session.
+                }}
+                onImport={() => setCloudImportOpen(true)}
+              />
+            )}
             <Outlet />
           </div>
         </main>
@@ -1010,7 +1010,7 @@ export default function DriveLayout() {
           window.history.back();
         }
       }}>
-        <DialogContent className="w-[calc(100%-2rem)] sm:w-full max-w-lg p-6 rounded-2xl sm:rounded-3xl bg-white dark:bg-[#0e1015] border border-slate-200/90 dark:border-white/[0.08] shadow-2xl shadow-black/20 dark:shadow-[0_25px_70px_-15px_rgba(0,0,0,0.7)]">
+        <DialogContent className="w-[calc(100%-2rem)] sm:w-full max-w-lg p-6 rounded-2xl sm:rounded-3xl bg-white/95 dark:bg-[#0e1015]/95 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-[0_10px_25px_rgba(15,23,42,0.08)] dark:shadow-[0_25px_70px_-15px_rgba(0,0,0,0.7)] text-sm transition-all duration-200 ease-out animate-dialog-in">
           <DialogHeader>
             <DialogTitle className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
               {t("shortcuts.title")}
@@ -1067,11 +1067,9 @@ export default function DriveLayout() {
           </div>
         </DialogContent>
       </Dialog>
-      <UploadFromLinkModal
-        isOpen={mobileActionsOpen}
-        onClose={() => {
-          setMobileActionsOpen(false);
-        }}
+      <CloudImportModal
+        isOpen={cloudImportOpen}
+        onClose={() => setCloudImportOpen(false)}
       />
       <RecoveryDialog />
     </div>

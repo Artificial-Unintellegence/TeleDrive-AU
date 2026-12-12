@@ -46,6 +46,7 @@ getrandom = "0.4"
 tokio = { version = "1", features = ["sync", "time", "net", "io-util"] }
 reqwest = { version = "0.12", features = ["stream", "cookies", "json", "rustls-tls"] }
 regex = "1.10"
+thiserror = "1"
 url = "2.5"
 
 # Tray icons, autostart, and single-instance locking are desktop-only; keep them

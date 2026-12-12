@@ -19,6 +19,8 @@
         "height": 800,
         "minWidth": 375,
         "minHeight": 600,
+        "contentProtected": false,
+        "transparent": false,
         "dragDropEnabled": false,
         "create": false
       }

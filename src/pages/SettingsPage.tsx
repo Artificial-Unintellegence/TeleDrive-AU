@@ -2,7 +2,7 @@ import { useState } from "react";
 import { logger } from "@/lib/logger";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ChevronRight, Smartphone, Eye, HardDrive, Info, Shield, Languages, Lock, SlidersHorizontal, Globe } from "lucide-react";
+import { ArrowLeft, ChevronRight, Smartphone, Eye, HardDrive, Info, Shield, Languages, Lock, SlidersHorizontal, Globe, Cloud } from "lucide-react";
 import { useViewportLayout } from "@/hooks/useIsMobile";
 import { isDesktopStartupSupported } from "@/lib/runtime/desktopStartup";
 import { isProxySupported } from "@/lib/telegram/proxy";
@@ -16,9 +16,20 @@ import StorageSection from "@/components/settings/StorageSection";
 import BackupSection from "@/components/settings/BackupSection";
 import SecuritySection from "@/components/settings/SecuritySection";
 import AboutSection from "@/components/settings/AboutSection";
+import CloudImportsSection from "@/components/settings/CloudImportsSection";
 import RecoveryDialog from "@/components/settings/RecoveryDialog";
 
-type SectionType = "account" | "backup" | "security" | "general" | "network" | "appearance" | "language" | "storage" | "about";
+type SectionType =
+  | "account"
+  | "backup"
+  | "security"
+  | "general"
+  | "network"
+  | "appearance"
+  | "language"
+  | "storage"
+  | "cloudImports"
+  | "about";
 
 export default function SettingsPage() {
   const { t } = useTranslation("settings");
@@ -88,6 +99,12 @@ export default function SettingsPage() {
       label: t("nav.storage"),
       icon: HardDrive,
       component: StorageSection,
+    },
+    {
+      id: "cloudImports" as const,
+      label: t("cloudImports.title"),
+      icon: Cloud,
+      component: CloudImportsSection,
     },
     {
       id: "about" as const,

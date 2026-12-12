@@ -134,4 +134,8 @@ export default defineConfig(async () => ({
         ignored: ["**/src-tauri/**"],
       },
     },
+    test: {
+      globals: true,
+      setupFiles: "./src/test/setup.tsx",
+    },
   }));

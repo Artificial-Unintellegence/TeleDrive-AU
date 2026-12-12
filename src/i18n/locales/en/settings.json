@@ -519,5 +519,16 @@
       "saveFailed": "Could not apply proxy settings.",
       "clearFailed": "Could not disable proxy."
     }
+  },
+  "cloudImports": {
+    "title": "Cloud Imports",
+    "description": "Configure OAuth Client IDs for importing files from other clouds into your Telegram storage.",
+    "clientIdPlaceholder": "OAuth Client ID",
+    "save": "Save Client ID",
+    "configured": "Configured",
+    "clientIdHint": "Client ID for OAuth connect",
+    "oauthNote": "Register an OAuth app for {{provider}} and paste its Client ID here. TeleDrive uses PKCE; no client secret is stored.",
+    "howItWorks": "Connect a cloud account, browse your files, and select what to import. TeleDrive downloads each file over its authenticated stream and uploads it to Telegram in automatic 2 GiB segments.",
+    "learnMore": "Learn more"
   }
 }

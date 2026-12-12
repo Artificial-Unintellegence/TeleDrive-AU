@@ -20,18 +20,22 @@ export interface RemoteUploadProbe {
   accept_ranges: boolean;
   /** Status: "ok", "partial_content", "unsupported", etc. */
   status: string;
+  /** Resolved direct download URL when one was returned by the server. */
+  direct_url?: string;
+  /** Non-fatal warning to show next to the resolved metadata. */
+  notice?: string;
 }
 
 /**
  * RemoteUploadSource provides a virtual readable/seekable byte stream backed
  * by invoke('fetch_remote_range', ...) in 512 KiB chunks. It allows the
- * existing pipelined MTProto uploader to download files from remote HTTP/HTTPS
- * or TeraBox links without loading the entire file into memory.
+ * existing pipelined MTProto uploader to download files from authenticated
+ * cloud-provider URLs without loading the entire file into memory.
  */
 export class RemoteUploadSource {
   /** The remote URL to download from */
   private url: string;
-  /** Optional custom headers (e.g., for TeraBox ndus cookie) */
+  /** Optional custom headers (e.g. provider bearer tokens) */
   private customHeaders: Map<string, string>;
   /** Cached total file size, if known */
   private cachedSize: number | null;
@@ -42,7 +46,7 @@ export class RemoteUploadSource {
 
   /**
    * Creates a new RemoteUploadSource.
-   * @param url The remote URL (HTTP/HTTPS or TeraBox share link)
+   * @param url The remote HTTP/HTTPS download URL
    * @param customHeaders Optional custom headers map
    * @param fileSize Known file size in bytes (if 0 or negative, will be probed)
    */

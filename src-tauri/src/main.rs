@@ -6,11 +6,16 @@ fn main() {
     {
         // Work around a WebKitGTK 2.42+ DMABUF renderer bug that leaves the
         // window permanently grey/blank on Arch, CachyOS, Fedora, Wayland,
-        // and integrated/hybrid GPU setups (especially inside AppImages).
-        // Must execute single-threaded before GTK/WebKit initializes.
-        if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
-        }
+        // and integrated/hybrid GPU setups (especially inside AppImages) —
+        // and whites out during GNOME Screenshot area selection (the
+        // screencast portal cannot capture the DMABUF-backed surface).
+        // Must be set before GTK/WebKit initializes; force them even if the
+        // inherited environment carries a "0" from the shell/desktop.
+        // Disabling compositing mode as well keeps GNOME Screenshot's
+        // portal capture from whiting out the window during area selection
+        // (the main window is opaque: transparent=false in tauri.conf.json).
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+        std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
     }
 
     teledrive_lib::run()

@@ -10,6 +10,7 @@ pub mod biometrics;
 use biometrics::{authenticate_device_owner, check_biometrics_available};
 mod desktop_settings;
 mod proxy;
+mod remote_upload;
 
 #[tauri::command]
 async fn log_vault_state(app: tauri::AppHandle, state: String) {
@@ -1686,6 +1687,17 @@ fn setup_desktop_shell(app: &tauri::App) -> tauri::Result<()> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os = "linux")]
+    {
+        // Same WebKitGTK workaround as main.rs, applied before
+        // Builder::default() so every entry path (desktop binary, mobile
+        // entry point, in-process runs) disables the DMABUF renderer and
+        // compositing mode that white out windows during GNOME Screenshot
+        // area selection.
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+        std::env::set_var("WEBKIT_DISABLE_COMPOSITING_MODE", "1");
+    }
+
     // Build the Tauri application.
     // Some plugins are desktop-only (single-instance, shell, process) because they rely on
     // desktop windowing or system APIs that are not available in Android/iOS sandboxes.
@@ -1776,6 +1788,8 @@ pub fn run() {
             proxy::proxy_socket_connect,
             proxy::proxy_socket_write,
             proxy::proxy_socket_close,
+            remote_upload::probe_remote_url,
+            remote_upload::fetch_remote_range,
         ])
         .setup(|app| {
             #[cfg(not(mobile))]

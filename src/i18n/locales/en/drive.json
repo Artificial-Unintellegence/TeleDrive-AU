@@ -7,6 +7,12 @@
     "connecting": "Connecting to Telegram...",
     "restoringSession": "Restoring session..."
   },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "description": "TeleDrive encountered an unexpected error. Please reload the app to continue.",
+    "reload": "Reload App",
+    "unknownError": "An unexpected error occurred."
+  },
   "nav": {
     "myDrive": "My Drive",
     "recent": "Recent",
@@ -14,7 +20,45 @@
     "archived": "Archived",
     "trash": "Trash",
     "backups": "Backups",
-    "settings": "Settings"
+    "settings": "Settings",
+    "importCloud": "Import from Cloud"
+  },
+  "cloudImport": {
+    "title": "Import from Cloud",
+    "subtitle": "Copy files directly from another cloud into your unlimited Telegram storage. Large files are split into 2 GiB parts automatically.",
+    "connect": "Connect",
+    "selectFiles": "Select Files",
+    "importing": "Importing…",
+    "configureClientIds": "No OAuth client configured yet. Set one in Settings → Cloud Imports, or paste an access token below to connect immediately.",
+    "openSettings": "Open Settings",
+    "clientId": "{{provider}} Client ID",
+    "clientIdPlaceholder": "Paste OAuth Client ID",
+    "clientIdHint": "Optional. Configure in Settings → Cloud Imports to use the OAuth connect button.",
+    "save": "Save",
+    "pasteToken": "Or paste an OAuth access token",
+    "tokenPlaceholder": "Access token",
+    "connectOAuth": "Connect via OAuth",
+    "openingAuth": "Opening authorization…",
+    "oauthHint": "Completing the redirect gives you an access token to paste below.",
+    "validating": "Validating token…",
+    "selected": "selected",
+    "items": "items",
+    "selectAll": "Select all",
+    "selectNone": "Select none",
+    "name": "Name",
+    "size": "Size",
+    "type": "Type",
+    "folder": "folder",
+    "noFiles": "No files in this folder",
+    "disconnect": "Disconnect",
+    "importSelected": "Import selected",
+    "importingFiles": "Importing {{current}} of {{total}}",
+    "done": "Done",
+    "emptyBanner": {
+      "title": "Import from other Cloud to TeleDrive",
+      "subtitle": "Migrate your files directly to unlimited Telegram cloud storage with automatic 2 GiB splitting.",
+      "import": "Import from Cloud"
+    }
   },
   "header": {
     "searchPlaceholder": "Search in Drive",
@@ -82,8 +126,7 @@
     "new": "New",
     "newFolder": "New Folder",
     "fileUpload": "Upload File",
-    "folderUpload": "Upload Folder",
-    "uploadFromLink": "Upload from Link / TeraBox"
+    "folderUpload": "Upload Folder"
   },
   "search": {
     "placeholder": "Search in Drive",
@@ -142,16 +185,6 @@
     "expand": "Expand",
     "queued": "Queued",
     "remove": "Remove",
-    "retry": "Retry",
-    "fromLink": {
-      "title": "Upload from Link / TeraBox",
-      "urlPlaceholder": "Paste a direct link or TeraBox share link",
-      "probe": "Check link",
-      "probeSuccess": "Link ready",
-      "probeError": "Could not check this link",
-      "probeFailed": "Link check failed",
-      "size": "Size",
-      "upload": "Upload"
-    }
+    "retry": "Retry"
   }
 }
