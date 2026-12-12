@@ -251,37 +251,30 @@ jobs:
         run: npx tauri android build --apk --ci
 
       - name: Sign Android APK with release keystore
-      env:
-        ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-        ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
-        ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      run: |
-        if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/teledrive-release.jks
-          BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
-          RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
-          if [ -n "$RAW_APK" ]; then
-            "$BUILD_TOOLS/zipalign" -f -p 4 "$RAW_APK" /tmp/aligned.apk
-            "$BUILD_TOOLS/apksigner" sign --ks /tmp/teledrive-release.jks --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass "pass:$ANDROID_STORE_PASSWORD" --key-pass "pass:$ANDROID_KEY_PASSWORD" --out "$RAW_APK" /tmp/aligned.apk
-            "$BUILD_TOOLS/apksigner" verify --verbose "$RAW_APK"
+        env:
+          ANDROID_KEYSTORE_BASE64: \${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_STORE_PASSWORD: \${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "\$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "\$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/rel.jks
+            BT=\((ls -d "\)ANDROID_HOME/build-tools/"* | sort -V | tail -1)
+            APK=\$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)
+            if [ -n "\$APK" ]; then
+              "\(BT/zipalign" -f -p 4 "\)APK" /tmp/aligned.apk
+              "\$BT/apksigner" sign --ks /tmp/rel.jks --ks-key-alias "\(ANDROID_KEY_ALIAS" --ks-pass "pass:\)ANDROID_STORE_PASSWORD" --key-pass "pass:\(ANDROID_KEY_PASSWORD" --out "\)APK" /tmp/aligned.apk
+              "\(BT/apksigner" verify --verbose "\)APK"
+            fi
+            rm -f /tmp/rel.jks /tmp/aligned.apk
           fi
-          rm -f /tmp/teledrive-release.jks /tmp/aligned.apk
-        else
-          echo "No ANDROID_KEYSTORE_BASE64 secret found, skipping release signing."
-        fi
 
-    - name: Standardize and stage Android deliverables
-      run: |
-        mkdir -p staging
-          RELEASE_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*release*.apk" | head -n 1)
-          if [ -z "$RELEASE_APK" ]; then
-            RELEASE_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
-          fi
-          if [ -n "$RELEASE_APK" ]; then
-            cp "$RELEASE_APK" staging/teledrive.apk
-            echo "✓ Copied $RELEASE_APK -> staging/teledrive.apk"
-          fi
+      - name: Standardize and stage Android deliverables
+        run: |
+          mkdir -p staging
+          APK=\$(find src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -1)
+          [ -z "\(APK" ] && APK=\)(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)
+          [ -n "\(APK" ] && cp "\)APK" staging/teledrive.apk
           ls -lh staging/
 
       - name: Upload Android deliverables
@@ -473,6 +466,8 @@ jobs:
 
   # ─── 4. Consolidate, Package Distribution & Release ──────────────────────────
   package-distribution:
+    permissions:
+      contents: write
     name: Package Distribution & Release
     needs: [build-desktop, build-android, build-ios]
     if: ${{ !cancelled() && needs.build-desktop.result == 'success' }}
@@ -545,3 +540,17 @@ jobs:
             ${{ env.DIST_DIR }}/*
             distribution/teledrive-${{ env.TAG }}-distribution.zip
           retention-days: 90
+      - name: Publish GitHub Release on version tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          TAG="\${GITHUB_REF_NAME}"
+          SUMS=\((cat "\){DIST_DIR}/SHA256SUMS.txt")
+          NOTES=\$(printf 'Cross-platform native installers.\n\n### SHA-256 Checksums\n```text\n%s\n```' "$SUMS")
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${DIST_DIR}"/* --clobber
+            gh release edit "$TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" "${DIST_DIR}"/* --title "TeleDrive ${TAG}" --notes "$NOTES"
+          fi
