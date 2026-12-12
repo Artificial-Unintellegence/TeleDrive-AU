@@ -250,9 +250,30 @@ jobs:
       - name: Build Android APK (release)
         run: npx tauri android build --apk --ci
 
-      - name: Standardize and stage Android deliverables
-        run: |
-          mkdir -p staging
+      - name: Sign Android APK with release keystore
+      env:
+        ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+        ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      run: |
+        if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/teledrive-release.jks
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
+          RAW_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          if [ -n "$RAW_APK" ]; then
+            "$BUILD_TOOLS/zipalign" -f -p 4 "$RAW_APK" /tmp/aligned.apk
+            "$BUILD_TOOLS/apksigner" sign --ks /tmp/teledrive-release.jks --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass "pass:$ANDROID_STORE_PASSWORD" --key-pass "pass:$ANDROID_KEY_PASSWORD" --out "$RAW_APK" /tmp/aligned.apk
+            "$BUILD_TOOLS/apksigner" verify --verbose "$RAW_APK"
+          fi
+          rm -f /tmp/teledrive-release.jks /tmp/aligned.apk
+        else
+          echo "No ANDROID_KEYSTORE_BASE64 secret found, skipping release signing."
+        fi
+
+    - name: Standardize and stage Android deliverables
+      run: |
+        mkdir -p staging
           RELEASE_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*release*.apk" | head -n 1)
           if [ -z "$RELEASE_APK" ]; then
             RELEASE_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
