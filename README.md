@@ -4,7 +4,7 @@
   <h3><em>Artificial-Unintellegence Edition</em></h3>
   <p>
     <strong>Unlimited personal cloud storage powered by your private Telegram channels</strong><br/>
-    Google Drive-Inspired Workspace • Automatic Telegram Channel Folder Sync • Remote URL & TeraBox Streaming with 2 GiB Auto-Splitting
+    Google Drive-Inspired Workspace • Automatic Telegram Channel Folder Sync • 4-Provider Cloud Import with 2 GiB Auto-Splitting
   </p>
   <p>
     <img src="https://img.shields.io/badge/License-GNU_GPL--3.0-2563EB?style=for-the-badge&logo=gnu&logoColor=white" alt="License: GNU GPL-3.0" />
@@ -37,8 +37,9 @@ Telegram gives every user virtually unlimited cloud storage inside private chann
 * Automatically mounts your existing private Telegram channels as top-level folders in **My Drive** on sign-in—no manual importing or re-uploading required.
 * Browse, stream, and download previously saved movies, series, and documents immediately, with built-in protection so trashing an imported item never deletes unrelated messages in your drive.
 
-### 3. 🔗 Upload from URL & TeraBox (`2 GiB` Auto-Splitting) *(Active Development)*
-* Paste direct HTTP/HTTPS download links or TeraBox share URLs (`terabox.com`, `1024terabox.com`, `teraboxapp.com`) to stream remote files straight into your Telegram cloud via Rust (`src-tauri`) without loading 4 GB+ files into RAM.
+### 3. ☁️ 4-Provider Cloud Import (`2 GiB` Auto-Splitting)
+* From **Import from Cloud**, connect **Google Drive**, **Google Photos**, **OneDrive**, or **Dropbox** via **OAuth PKCE** (bring your own Client ID in **Settings → Cloud Imports**) or by pasting an access token directly — no custom OAuth app needed to get started.
+* Browse files and folders from the selected provider, pick what to migrate, and stream each authenticated download URL (`Authorization: Bearer <token>`) straight into your Telegram cloud via the Rust chunked streamer (`src-tauri/src/remote_upload.rs`) without loading 4 GB+ files into RAM.
 * Automatically slices oversized files at exact **2 GiB** boundaries into ordered Telegram parts and registers them as **one unified file entry** in your drive.
 
 ### 4. 🖥️ Universal In-App File Previewer
@@ -59,8 +60,8 @@ Telegram gives every user virtually unlimited cloud storage inside private chann
 | **Automatic Telegram Channel Folder Sync** | ✅ **Live** | Auto-mounts existing private Telegram channels into My Drive on login |
 | **`> 2 GiB / 4 GiB` Multi-Part Engine & Previewer** | ✅ **Live** | Ordered segment splitting, unified catalog indexing, and instant media streaming |
 | **Linux Native Packages (`.deb` & `.AppImage`)** | ✅ **Live** | Tested and verified on Ubuntu / Debian / Linux Mint (`amd64`) |
-| **Upload from Link & TeraBox (`1024terabox`)** | 🔄 **In Progress** | Rust range streamer built; finalizing mirror & `ndus` cookie link resolution |
-| **Windows, Android & macOS Release Binaries** | 📅 **Planned** | Cross-platform `.exe`/`.msi`, `.apk`, and universal `.dmg` packages |
+| **4-Provider Cloud Import (Google Drive, Photos, OneDrive, Dropbox)** | ✅ **Live** | OAuth PKCE / access-token connect, selective file browser, and Rust 2 GiB chunked Telegram streamer |
+| **Windows, Android & macOS Release Binaries** | 🔄 **In Progress** | Cross-platform `.exe`/`.msi`, `.apk`, and universal `.dmg` packages |
 
 ---
 
@@ -117,7 +118,7 @@ npm run tauri build -- --bundles deb,appimage
 
 ## 📜 Attribution & Open-Source License
 
-* **Modified & Maintained By:** **Artificial-Unintellegence** (December 2026) — featuring the Google Drive-inspired interface overhaul, custom Aero-Prism `AU` visual identity, automatic Telegram channel folder mounting, and the Rust remote URL / TeraBox `2 GiB` streaming engine.
+* **Modified & Maintained By:** **Artificial-Unintellegence** (December 2026) — featuring the Google Drive-inspired interface overhaul, custom Aero-Prism `AU` visual identity, automatic Telegram channel folder mounting, and the Rust 4-provider cloud import / `2 GiB` streaming engine.
 * **Upstream Foundation:** Built upon the open-source codebase of https://github.com/senapati484/teledrive.
 * **License:** In accordance with upstream copyleft terms, **TeleDrive-AU** is distributed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](./LICENSE) for complete license details.
 
@@ -147,8 +148,8 @@ Yes. Once you sign in, TeleDrive-AU automatically detects your private Telegram 
 **Q: How does the 2 GiB splitting work for 4 GB+ files?**  
 Standard Telegram accounts have a 2 GiB per-message file limit. TeleDrive-AU automatically splits larger files into ordered 2 GiB segments during upload and indexes them as **one single unified file** in your drive, seamlessly reassembling the stream whenever you play or download it.
 
-**Q: Why do some TeraBox (`1024terabox.com`) links require a cookie?**  
-TeraBox frequently restricts unauthenticated automated downloads on large files. Adding your browser's `ndus` cookie under **Settings → Remote Links & TeraBox** allows the Rust backend to resolve direct download streams reliably.
+**Q: How do I migrate files from another cloud provider?**  
+Open **Import from Cloud**, pick Google Drive, Google Photos, OneDrive, or Dropbox, then connect with OAuth PKCE (add your Client ID under **Settings → Cloud Imports**) or paste an access token. Browse your files, select the ones you want, and TeleDrive-AU streams each one into your private Telegram channel with automatic 2 GiB splitting — nothing is ever relayed through a third-party server.
 
 ---
 
@@ -163,5 +164,5 @@ Contributions, bug reports, and feature ideas are always welcome:
 
 <div align="center">
   <p><strong>Crafted by Artificial-Unintellegence</strong></p>
-  <p><sub>Disclaimer: TeleDrive-AU is an independent open-source client and is not affiliated with, sponsored by, or endorsed by Telegram FZ-LLC or TeraBox.</sub></p>
+  <p><sub>Disclaimer: TeleDrive-AU is an independent open-source client and is not affiliated with, sponsored by, or endorsed by Telegram FZ-LLC or the cloud providers listed above.</sub></p>
 </div>

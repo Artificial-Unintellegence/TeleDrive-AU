@@ -103,7 +103,12 @@ describe("application version synchronization", () => {
 
   it("keeps installer fallbacks, issue templates, and localized What's New subtitles aligned", () => {
     expect(readRepoFile("install.sh")).toContain(`VERSION="${APP_VERSION}"`);
-    expect(readRepoFile("release-dist/README.txt")).toContain(`Version ${APP_VERSION}`);
+    // release-dist/README.txt is generated locally and gitignored, so it is
+    // absent on clean CI checkouts. Only assert its version when present.
+    const releaseReadme = path.join(ROOT_DIR, "release-dist", "README.txt");
+    if (fs.existsSync(releaseReadme)) {
+      expect(readRepoFile("release-dist/README.txt")).toContain(`Version ${APP_VERSION}`);
+    }
     expect(readRepoFile("release-dist/build_dmg.sh")).toContain(`|| echo "${APP_VERSION}"`);
     expect(readRepoFile(".github/ISSUE_TEMPLATE/bug_report.yml")).toContain(`placeholder: v${APP_VERSION}`);
     expect(readRepoFile(".github/ISSUE_TEMPLATE/question.yml")).toContain(`placeholder: v${APP_VERSION}`);
