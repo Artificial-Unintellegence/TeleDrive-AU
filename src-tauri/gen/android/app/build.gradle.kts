@@ -24,20 +24,6 @@ android {
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
     }
-    flavorDimensions += "device"
-    productFlavors {
-        create("mobile") {
-            dimension = "device"
-            resValue("string", "app_name", "TeleDrive")
-            resValue("string", "main_activity_title", "TeleDrive")
-        }
-        create("tv") {
-            dimension = "device"
-            applicationId = "com.teledrive.tv"
-            resValue("string", "app_name", "TeleFlix")
-            resValue("string", "main_activity_title", "TeleFlix")
-        }
-    }
     buildTypes {
         getByName("debug") {
             manifestPlaceholders["usesCleartextTraffic"] = "true"
