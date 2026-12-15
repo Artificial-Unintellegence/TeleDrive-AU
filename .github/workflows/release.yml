@@ -512,7 +512,7 @@ jobs:
             -name "teledrive.apk" -o \
             -name "teledrive.ipa" -o \
             -name "teledrive-ios-simulator.zip" \
-          $ -exec cp -v {} "$DIST_DIR/" \;
+          \) -exec cp -v {} "$DIST_DIR/" \;
 
           # Clean up any potential duplicates
           cd "$DIST_DIR"
