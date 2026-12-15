@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState, useRef, useCallback } from "react"
 import { useTranslation } from "react-i18next";
 import {
   HardDrive,
+  Tv,
   Clock,
   Star,
   Trash2,
@@ -633,6 +634,7 @@ export default function DriveLayout() {
       dropTarget: string | null;
     }> = [
       { label: t("nav.myDrive"),  icon: HardDrive, path: "/drive/my-drive",  badge: totalCount, dropTarget: "nav:/drive/my-drive" },
+      { label: t("nav.cinema", "TeleFlix TV"), icon: Tv, path: "/drive/cinema", badge: null, dropTarget: null },
       { label: t("nav.recent"),   icon: Clock,      path: "/drive/recent", dropTarget: null, badge: null },
       { label: t("nav.importCloud"), icon: Cloud, path: "/drive/cloud-import", badge: null, dropTarget: null },
       { label: t("nav.starred"),  icon: Star,       path: "/drive/starred",   badge: starredCount, dropTarget: "nav:/drive/starred" },

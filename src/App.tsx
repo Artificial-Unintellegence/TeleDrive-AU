@@ -18,6 +18,7 @@ import ArchivedPage from "./pages/ArchivedPage";
 import SearchPage from "./pages/SearchPage";
 import BackupsPage from "./pages/BackupsPage";
 import BackupsFolderPage from "./pages/BackupsFolderPage";
+const CinemaPage = lazy(() => import("./pages/CinemaPage"));
 
 // Lazy pages
 const DriveLayout = lazy(() => import("./components/layout/DriveLayout"));
@@ -66,6 +67,16 @@ function SplashLoader({
           alt={t("logoAlt")}
           className="h-16 w-16 object-contain shrink-0 drop-shadow-sm"
         />
+        {detectTvEnvironment().isTv && (
+          <div className="flex flex-col items-center -mt-1 mb-1">
+            <span className="text-3xl font-black tracking-tight bg-gradient-to-r from-white via-sky-200 to-cyan-400 bg-clip-text text-transparent">
+              TeleFlix
+            </span>
+            <span className="text-[11px] font-medium tracking-wide text-slate-400">
+              By Artificial-Unintellegence
+            </span>
+          </div>
+        )}
         <div className="flex items-center gap-2.5 text-[#444746] dark:text-[#C4C7C5] font-medium bg-surface dark:bg-[#111214] border border-slate-200/80 dark:border-white/[0.04] px-5 py-2 rounded-full shadow-xs">
           <Loader2 className="h-4 w-4 animate-spin text-[#0B57D0] dark:text-[#A8C7FA]" />
           <span className="text-xs">{status}</span>
@@ -105,6 +116,7 @@ function GuestRoute({ children }: { children: React.ReactNode }) {
 }
 
 import { useTheme } from "./hooks/useTheme";
+import { detectTvEnvironment } from "./lib/media/tvPlatform";
 
 function App() {
   useTheme(); // Initialize theme logic
@@ -235,8 +247,9 @@ function App() {
               </ProtectedRoute>
             }
           >
-            <Route index element={<Navigate to="my-drive" replace />} />
+            <Route index element={<Navigate to={detectTvEnvironment().isTv ? "cinema" : "my-drive"} replace />} />
             <Route path="my-drive" element={<DriveBrowserPage root />} />
+            <Route path="cinema" element={<CinemaPage />} />
             <Route path="recent" element={<RecentPage />} />
             <Route path="starred" element={<StarredPage />} />
             <Route path="trash" element={<TrashPage />} />

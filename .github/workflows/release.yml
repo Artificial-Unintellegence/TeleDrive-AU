@@ -247,10 +247,13 @@ jobs:
           chmod +x gradlew
           ./gradlew --version
 
-      - name: Build Android APK (release)
-        run: npx tauri android build --apk --ci
+      - name: Build Android Mobile & TV APKs (release)
+        run: |
+          npx tauri android build --apk --ci
+          cd src-tauri/gen/android
+          ./gradlew assembleMobileRelease assembleTvRelease
 
-      - name: Sign Android APK with release keystore
+      - name: Sign Android Mobile & TV APKs with release keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -260,21 +263,21 @@ jobs:
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
             echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/rel.jks
             for d in "$ANDROID_HOME"/build-tools/*; do BT="$d"; done
-            APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -n 1)
-            if [ -n "$APK" ]; then
+            for APK in $(find src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk'); do
               "$BT/zipalign" -f -p 4 "$APK" /tmp/aligned.apk
               "$BT/apksigner" sign --ks /tmp/rel.jks --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass "pass:$ANDROID_STORE_PASSWORD" --key-pass "pass:$ANDROID_KEY_PASSWORD" --out "$APK" /tmp/aligned.apk
               "$BT/apksigner" verify --verbose "$APK"
-            fi
+            done
             rm -f /tmp/rel.jks /tmp/aligned.apk
           fi
 
-      - name: Standardize and stage Android deliverables
+      - name: Standardize and stage Android Mobile & TV deliverables
         run: |
           mkdir -p staging
-          APK=$(find src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -1)
-          [ -z "\(APK" ] && APK=\)(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)
-          [ -n "\(APK" ] && cp "\)APK" staging/teledrive.apk
+          MOB=$(find src-tauri/gen/android/app/build/outputs/apk/mobile -name '*release*.apk' | head -1)
+          TV=$(find src-tauri/gen/android/app/build/outputs/apk/tv -name '*release*.apk' | head -1)
+          [ -n "$MOB" ] && cp "$MOB" staging/teledrive.apk
+          [ -n "$TV" ] && cp "$TV" staging/teledrive-tv.apk
           ls -lh staging/
 
       - name: Upload Android deliverables
@@ -514,7 +517,7 @@ jobs:
             -name "teledrive.apk" -o \
             -name "teledrive.ipa" -o \
             -name "teledrive-ios-simulator.zip" \
-          \) -exec cp -v {} "$DIST_DIR/" \;
+          $ -exec cp -v {} "$DIST_DIR/" \;
 
           # Clean up any potential duplicates
           cd "$DIST_DIR"
@@ -546,7 +549,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          SUMS=\((cat "\){DIST_DIR}/SHA256SUMS.txt")
+          SUMS=\((cat "${DIST_DIR}/SHA256SUMS.txt")
           NOTES=$(printf 'Cross-platform native installers.\n\n### SHA-256 Checksums\n```text\n%s\n```' "$SUMS")
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${DIST_DIR}"/* --clobber
