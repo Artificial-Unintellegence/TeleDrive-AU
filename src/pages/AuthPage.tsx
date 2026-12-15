@@ -1,3 +1,5 @@
+import { TeleFlixBrandBanner } from "@/components/cinema/TeleFlixBrandBanner";
+import { detectTvEnvironment } from "@/lib/media/tvPlatform";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { logger } from "@/lib/logger";
 import { useNavigate, Link } from "react-router-dom";
@@ -1637,9 +1639,13 @@ export default function AuthPage() {
               alt="TeleDrive"
               className="h-8 w-8 sm:h-9 sm:w-9 object-contain transition-transform duration-200 group-hover:scale-105"
             />
-            <span className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
-              TeleDrive
-            </span>
+            {detectTvEnvironment().isTv ? (
+              <TeleFlixBrandBanner size="lg" />
+            ) : (
+              <span className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">
+                TeleDrive
+              </span>
+            )}
           </Link>
         </div>
 

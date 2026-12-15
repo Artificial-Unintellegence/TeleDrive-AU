@@ -233,6 +233,9 @@ jobs:
       - name: Initialize Android project
         run: npm run tauri android init -- --ci --skip-targets-install
 
+      - name: Apply TeleFlix TV flavor & manifest overlay
+        run: python3 src-tauri/android-tv-overlay/apply_overlay.py
+
       - name: Pre-download and verify Gradle wrapper
         run: |
           DIST_DIR="$HOME/.gradle/wrapper/dists/gradle-8.14.3-bin/cv11ve7ro1n3o1j4so8xd9n66"
