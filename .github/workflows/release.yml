@@ -248,19 +248,15 @@ jobs:
           chmod +x gradlew
           ./gradlew --version
 
-      - name: Build Mobile & TeleFlix TV APKs (release)
+      - name: Build Android Mobile APK (release)
         run: |
           mkdir -p staging
           sed -i '/LEANBACK_LAUNCHER/d' src-tauri/gen/android/app/src/main/AndroidManifest.xml
           npx tauri android build --apk --ci
           MOB=$(find src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -1)
           [ -n "$MOB" ] && cp "$MOB" staging/teledrive.apk
-          python3 src-tauri/android-tv-overlay/apply_overlay.py
-          (cd src-tauri/gen/android && ./gradlew assembleUniversalRelease)
-          TV=$(find src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' | head -1)
-          [ -n "$TV" ] && cp "$TV" staging/teledrive-tv.apk
 
-      - name: Sign Mobile & TeleFlix TV APKs with release keystore
+      - name: Sign Android Mobile APK with release keystore
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
