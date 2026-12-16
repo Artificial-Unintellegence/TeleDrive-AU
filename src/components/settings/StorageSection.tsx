@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/utils";
 import { toast } from "sonner";
 import { DuplicateAnalyticsCard } from "./DuplicateAnalyticsCard";
+import { SystemDriveCard } from "./SystemDriveCard";
 
 function formatBytes(bytes: number): string {
   if (!bytes || !isFinite(bytes) || bytes <= 0) return "0 Bytes";
@@ -358,6 +359,8 @@ export default function StorageSection() {
           </p>
         )}
       </div>
+
+      <SystemDriveCard />
 
       <DuplicateAnalyticsCard files={files} />
 

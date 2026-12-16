@@ -25,6 +25,7 @@ import {
   RefreshCw,
   Calendar,
   HardDrive,
+  Share2,
 } from "lucide-react";
 import {
   DropdownMenu,

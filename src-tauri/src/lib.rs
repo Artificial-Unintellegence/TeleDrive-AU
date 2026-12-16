@@ -10,6 +10,7 @@ pub mod biometrics;
 use biometrics::{authenticate_device_owner, check_biometrics_available};
 mod desktop_settings;
 mod proxy;
+mod webdav;
 mod remote_upload;
 
 #[tauri::command]
@@ -1743,7 +1744,13 @@ pub fn run() {
 
     builder
         .manage(proxy::ProxySocketState::default())
+        .manage(webdav::WebDavState::default())
         .invoke_handler(tauri::generate_handler![
+            webdav::webdav_sync_catalog,
+            webdav::webdav_provide_file,
+            webdav::webdav_status,
+            webdav::webdav_mount_drive,
+            webdav::webdav_unmount_drive,
             log_vault_state,
             get_vault_state,
             save_session,
