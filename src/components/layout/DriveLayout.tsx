@@ -45,6 +45,7 @@ import {
   ensureDroppedEmptyFolders,
 } from "@/lib/upload/uploadManager";
 import { UploadProgressPanel } from "@/components/upload/UploadProgressPanel";
+import { CommandPaletteDialog } from "./CommandPaletteDialog";
 import { BackupProgressOverlay } from "@/components/backup/BackupProgressOverlay";
 import CloudImportModal from "@/components/drive/CloudImportModal";
 import { CloudImportEmptyBanner } from "@/components/drive/CloudImportEmptyBanner";
@@ -229,6 +230,7 @@ export default function DriveLayout() {
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [cloudImportOpen, setCloudImportOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   
   const [isDragging, setIsDragging] = useState(false);
   const [sidebarDragOverPath, setSidebarDragOverPath] = useState<string | null>(null);
@@ -329,6 +331,7 @@ export default function DriveLayout() {
 
   // Hook up keyboard shortcuts
   useKeyboardShortcuts({
+    onOpenCommandPalette: () => setCommandPaletteOpen((v) => !v),
     onToggleHelp: () => {
       setShortcutsOpen((prev) => {
         const next = !prev;
@@ -1001,6 +1004,11 @@ export default function DriveLayout() {
             window.history.back();
           }
         }}
+      />
+      <CommandPaletteDialog
+        open={commandPaletteOpen}
+        onOpenChange={setCommandPaletteOpen}
+        onOpenFile={(f) => setPreviewFile(f)}
       />
       <UploadProgressPanel />
       <BackupProgressOverlay />

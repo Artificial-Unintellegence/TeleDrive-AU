@@ -5,9 +5,10 @@ import { useFileActions } from "@/hooks/useFileActions";
 
 interface KeyboardShortcutsProps {
   onToggleHelp: () => void;
+  onOpenCommandPalette?: () => void;
 }
 
-export function useKeyboardShortcuts({ onToggleHelp }: KeyboardShortcutsProps) {
+export function useKeyboardShortcuts({ onToggleHelp, onOpenCommandPalette }: KeyboardShortcutsProps) {
   // Granular selectors — avoids subscribing the effect to *every* store
   // mutation (uploads, queue state, retry countdowns, etc.). The action
   // callbacks are also pinned to refs so the keydown listener is bound
@@ -27,6 +28,7 @@ export function useKeyboardShortcuts({ onToggleHelp }: KeyboardShortcutsProps) {
   const currentFolderRef = useRef(currentFolder);
   const moveToTrashRef = useRef(moveToTrash);
   const onToggleHelpRef = useRef(onToggleHelp);
+  const onPaletteRef = useRef(onOpenCommandPalette);
   const setSelectedIdsRef = useRef(setSelectedIds);
   const clearSelectionRef = useRef(clearSelection);
 
@@ -37,6 +39,7 @@ export function useKeyboardShortcuts({ onToggleHelp }: KeyboardShortcutsProps) {
   currentFolderRef.current = currentFolder;
   moveToTrashRef.current = moveToTrash;
   onToggleHelpRef.current = onToggleHelp;
+  onPaletteRef.current = onOpenCommandPalette;
   setSelectedIdsRef.current = setSelectedIds;
   clearSelectionRef.current = clearSelection;
 
@@ -44,6 +47,11 @@ export function useKeyboardShortcuts({ onToggleHelp }: KeyboardShortcutsProps) {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        onPaletteRef.current?.();
+        return;
+      }
       // Ignore shortcuts if user is typing in an input, textarea or contenteditable element
       const target = e.target as HTMLElement;
       if (
