@@ -50,6 +50,7 @@ import { FolderIcon } from "./FolderIcon";
 import { FileContextMenu } from "./FileContextMenu";
 import { FileActionsMenu } from "./FileActionsMenu";
 import { FileInfoDialog } from "./FileInfoDialog";
+import { ShareFileDialog } from "./ShareFileDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -322,6 +323,7 @@ interface FolderGridCardProps {
   onArchive: (file: TeleFile) => void;
   onUnarchive: (file: TeleFile) => void;
   onGetInfo: (file: TeleFile) => void;
+  onShare?: (file: TeleFile) => void;
 }
 
 const FolderGridCard = React.memo(function FolderGridCard({
@@ -347,6 +349,7 @@ const FolderGridCard = React.memo(function FolderGridCard({
   onArchive,
   onUnarchive,
   onGetInfo,
+  onShare,
 }: FolderGridCardProps) {
   return (
     <FileContextMenu
@@ -361,6 +364,7 @@ const FolderGridCard = React.memo(function FolderGridCard({
       onArchive={onArchive}
       onUnarchive={onUnarchive}
       onGetInfo={onGetInfo}
+              onShare={onShare}
     >
       <div
         onClick={(e) => onItemClick(e, folder)}
@@ -420,6 +424,7 @@ const FolderGridCard = React.memo(function FolderGridCard({
             onArchive={onArchive}
             onUnarchive={onUnarchive}
             onGetInfo={onGetInfo}
+              onShare={onShare}
           />
         </div>
       </div>
@@ -455,6 +460,7 @@ interface FileGridCardProps {
   onUnarchive: (file: TeleFile) => void;
   onOfflineToggle?: (file: TeleFile) => void;
   onGetInfo: (file: TeleFile) => void;
+  onShare?: (file: TeleFile) => void;
 }
 
 const FileGridCard = React.memo(function FileGridCard({
@@ -485,6 +491,7 @@ const FileGridCard = React.memo(function FileGridCard({
   onUnarchive,
   onOfflineToggle,
   onGetInfo,
+  onShare,
 }: FileGridCardProps) {
   return (
     <FileContextMenu
@@ -501,6 +508,7 @@ const FileGridCard = React.memo(function FileGridCard({
       onUnarchive={onUnarchive}
       onOfflineToggle={onOfflineToggle}
       onGetInfo={onGetInfo}
+              onShare={onShare}
     >
       <div
         onClick={(e) => onItemClick(e, file)}
@@ -548,6 +556,7 @@ const FileGridCard = React.memo(function FileGridCard({
               onUnarchive={onUnarchive}
               onOfflineToggle={onOfflineToggle}
               onGetInfo={onGetInfo}
+              onShare={onShare}
             />
           </div>
         </div>
@@ -627,6 +636,7 @@ interface FileListRowProps {
   onUnarchive: (file: TeleFile) => void;
   onOfflineToggle?: (file: TeleFile) => void;
   onGetInfo: (file: TeleFile) => void;
+  onShare?: (file: TeleFile) => void;
 }
 
 const FileListRow = React.memo(function FileListRow({
@@ -659,6 +669,7 @@ const FileListRow = React.memo(function FileListRow({
   onUnarchive,
   onOfflineToggle,
   onGetInfo,
+  onShare,
 }: FileListRowProps) {
   return (
     <FileContextMenu
@@ -675,6 +686,7 @@ const FileListRow = React.memo(function FileListRow({
       onUnarchive={onUnarchive}
       onOfflineToggle={onOfflineToggle}
       onGetInfo={onGetInfo}
+              onShare={onShare}
     >
       <tr
         onClick={(e) => onItemClick(e, file)}
@@ -751,6 +763,7 @@ const FileListRow = React.memo(function FileListRow({
               onUnarchive={onUnarchive}
               onOfflineToggle={onOfflineToggle}
               onGetInfo={onGetInfo}
+              onShare={onShare}
             />
           </div>
         </td>
@@ -847,6 +860,7 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
   const [emptyTrashDialogOpen, setEmptyTrashDialogOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<TeleFile | null>(null);
   const [infoTarget, setInfoTarget] = useState<TeleFile | null>(null);
+  const [shareTarget, setShareTarget] = useState<TeleFile | null>(null);
   const [bulkDeleteDialogOpen, setBulkDeleteDialogOpen] = useState(false);
   const [thumbUrls, setThumbUrls] = useState<Record<string, string>>({});
   const [failedThumbSrcs, setFailedThumbSrcs] = useState<Record<string, string>>({});
@@ -2156,6 +2170,7 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
                       onArchive={archiveFile}
                       onUnarchive={unarchiveFile}
                       onGetInfo={setInfoTarget}
+                onShare={setShareTarget}
                     />
                   );
                 })}
@@ -2211,6 +2226,7 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
                       onUnarchive={unarchiveFile}
                       onOfflineToggle={toggleOffline}
                       onGetInfo={setInfoTarget}
+                onShare={setShareTarget}
                     />
                   );
                 })}
@@ -2305,6 +2321,7 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
                     onUnarchive={unarchiveFile}
                     onOfflineToggle={toggleOffline}
                     onGetInfo={setInfoTarget}
+                onShare={setShareTarget}
                   />
                 );
               })}
@@ -2799,6 +2816,13 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
         open={infoTarget !== null}
         onOpenChange={(open) => {
           if (!open) setInfoTarget(null);
+        }}
+      />
+      <ShareFileDialog
+        file={shareTarget}
+        open={shareTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setShareTarget(null);
         }}
       />
     </div>

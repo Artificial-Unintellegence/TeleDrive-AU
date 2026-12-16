@@ -67,7 +67,7 @@ export function FileInfoDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md rounded-2xl p-6 bg-white dark:bg-[#141518] border border-slate-200/80 dark:border-white/[0.08]">
+      <DialogContent className="sm:max-w-2xl w-[94vw] rounded-2xl p-6 bg-white dark:bg-[#141518] border border-slate-200/80 dark:border-white/[0.08]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-3 text-base font-semibold text-[#1f1f1f] dark:text-[#e3e3e3] pr-6">
             <div className="h-10 w-10 rounded-xl bg-[#f0f4f9] dark:bg-[#1e2024] flex items-center justify-center shrink-0">
@@ -77,7 +77,7 @@ export function FileInfoDialog({
                 <FileIcon mime={file.mime} name={file.name} className="h-6 w-6" />
               )}
             </div>
-            <span className="truncate" title={file.name}>
+            <span className="break-words line-clamp-2 leading-snug" title={file.name}>
               {file.name}
             </span>
           </DialogTitle>
@@ -139,7 +139,7 @@ export function FileInfoDialog({
                 <FileText className="h-3.5 w-3.5" />
                 <span>{t("info.type", "Type")}</span>
               </dt>
-              <dd className="font-mono text-[11px] text-[#444746] dark:text-[#c4c7c5] truncate max-w-[220px]" title={file.mime}>
+              <dd className="font-mono text-[11px] text-[#444746] dark:text-[#c4c7c5] truncate max-w-[420px] text-right" title={file.mime}>
                 {stats.isDirectory ? t("info.folder", "Folder") : file.mime || "application/octet-stream"}
               </dd>
             </div>
@@ -149,7 +149,7 @@ export function FileInfoDialog({
                 <MapPin className="h-3.5 w-3.5" />
                 <span>{t("info.location", "Location")}</span>
               </dt>
-              <dd className="font-mono text-[11px] text-[#444746] dark:text-[#c4c7c5] truncate max-w-[220px]" title={stats.fullPath}>
+              <dd className="font-mono text-[11px] text-[#444746] dark:text-[#c4c7c5] truncate max-w-[420px] text-right" title={stats.fullPath}>
                 {file.folderPath || "/"}
               </dd>
             </div>
