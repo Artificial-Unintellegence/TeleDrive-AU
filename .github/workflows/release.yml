@@ -544,7 +544,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${TAG}"
-          SUMS=\((cat "${DIST_DIR}/SHA256SUMS.txt")
+          SUMS=$(cat "${DIST_DIR}/SHA256SUMS.txt")
           NOTES=$(printf 'Cross-platform native installers.\n\n### SHA-256 Checksums\n```text\n%s\n```' "$SUMS")
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${DIST_DIR}"/* --clobber
