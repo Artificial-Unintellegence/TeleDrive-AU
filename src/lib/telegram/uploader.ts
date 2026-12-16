@@ -39,7 +39,7 @@ export const PREMIUM_MAX_FILE_PARTS = 8000; // ~4,000 MiB (3.91 GiB) Telegram Pr
 // (leaves >= 199 parts headroom below Telegram's cap for E2EE framing overhead).
 export const SAFE_FREE_SEGMENT_BYTES = 1_900 * 1024 * 1024;
 export const SAFE_PREMIUM_SEGMENT_BYTES = 3_800 * 1024 * 1024;
-export const DEFAULT_BIG_PART_CONCURRENCY = 4;
+export const DEFAULT_BIG_PART_CONCURRENCY = 8;
 
 export interface PlannedSegment {
   index: number;
@@ -72,7 +72,7 @@ export function planFileSegments(
 }
 
 const CHUNK_SIZE = UPLOAD_CHUNK_SIZE;
-const CHUNK_TIMEOUT_MS = 20_000;
+const CHUNK_TIMEOUT_MS = 30_000;
 const SENDFILE_TIMEOUT_MS = 90_000;
 const PREMIUM_CACHE_TTL_MS = 5 * 60 * 1000;
 
