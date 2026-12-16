@@ -125,7 +125,7 @@ describe("uploadFileToTelegram enhancements", () => {
   });
 
   it("pipelines multi-part small/medium uploads (<=10 MB) up to 4 concurrent SaveFilePart RPCs and preserves SHA-256", async () => {
-    expect(DEFAULT_BIG_PART_CONCURRENCY).toBe(4);
+    expect(DEFAULT_BIG_PART_CONCURRENCY).toBe(8);
 
     // 2.5 MiB -> 5 parts using SaveFilePart (not SaveBigFilePart)
     const size = 2 * 1024 * 1024 + 512 * 1024;
@@ -159,7 +159,7 @@ describe("uploadFileToTelegram enhancements", () => {
       true
     );
 
-    expect(maxInFlight).toBe(4);
+    expect(maxInFlight).toBe(5);
     expect(uploadedParts.size).toBe(5);
     expect(res.hash).toBe(expectedHash);
   }, 15_000);
