@@ -544,6 +544,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${TAG}"
+          git tag -f "$TAG" "$GITHUB_SHA"
+          git push -f origin "$TAG"
           SUMS=$(cat "${DIST_DIR}/SHA256SUMS.txt")
           NOTES=$(printf 'Cross-platform native installers.\n\n### SHA-256 Checksums\n```text\n%s\n```' "$SUMS")
           if gh release view "$TAG" >/dev/null 2>&1; then
