@@ -24,6 +24,7 @@ import { useAuthStore } from "@/stores/authStore";
 import { Button } from "@/components/ui/button";
 import { getErrorMessage } from "@/lib/utils";
 import { toast } from "sonner";
+import { DuplicateAnalyticsCard } from "./DuplicateAnalyticsCard";
 
 function formatBytes(bytes: number): string {
   if (!bytes || !isFinite(bytes) || bytes <= 0) return "0 Bytes";
@@ -348,6 +349,8 @@ export default function StorageSection() {
           </p>
         )}
       </div>
+
+      <DuplicateAnalyticsCard files={files} />
 
       {/* Multi-Device Sync Interval Card */}
       <div className="p-5 border border-slate-200/90 dark:border-white/[0.06] rounded-2xl bg-white dark:bg-[#0c0d0f] shadow-xs space-y-4">
