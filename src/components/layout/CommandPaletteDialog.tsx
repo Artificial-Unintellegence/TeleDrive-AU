@@ -4,6 +4,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useFileStore } from "@/stores/fileStore";
 import { useDarkMode } from "@/hooks/useDarkMode";
+import { useTheme } from "@/hooks/useTheme";
 import { FileIcon } from "@/components/files/FileIcon";
 import { FolderIcon } from "@/components/files/FolderIcon";
 import {
@@ -31,8 +32,8 @@ export function CommandPaletteDialog({ open, onOpenChange, onOpenFile }: Props) 
   const [idx, setIdx] = useState(0);
   const navigate = useNavigate();
   const files = useFileStore((s) => s.files);
-  const setFolder = useFileStore((s) => s.setCurrentFolder);
-  const { isDark, toggleDarkMode } = useDarkMode();
+  const isDark = useDarkMode();
+  const { setTheme } = useTheme();
 
   useEffect(() => {
     if (open) { setQuery(""); setIdx(0); }
@@ -46,8 +47,8 @@ export function CommandPaletteDialog({ open, onOpenChange, onOpenFile }: Props) 
     { id: "trash", label: "Go to Trash", icon: Trash2, run: () => navigate("/drive/trash") },
     { id: "settings", label: "Open Settings", icon: Settings, run: () => navigate("/drive/settings") },
     { id: "import", label: "Import from Cloud", icon: CloudDownload, run: () => window.dispatchEvent(new CustomEvent("teledrive-open-cloud-import")) },
-    { id: "theme", label: isDark ? "Switch to Light Mode" : "Switch to Dark Mode", icon: isDark ? Sun : Moon, run: () => toggleDarkMode() },
-  ], [navigate, isDark, toggleDarkMode]);
+    { id: "theme", label: isDark ? "Switch to Light Mode" : "Switch to Dark Mode", icon: isDark ? Sun : Moon, run: () => setTheme(isDark ? "light" : "dark") },
+  ], [navigate, isDark, setTheme]);
 
   const q = query.trim().toLowerCase();
   const mAct = useMemo(() => (q ? actions.filter((a) => a.label.toLowerCase().includes(q)) : actions.slice(0, 5)), [actions, q]);
@@ -61,8 +62,8 @@ export function CommandPaletteDialog({ open, onOpenChange, onOpenFile }: Props) 
     const f = mFiles[i - mAct.length];
     if (!f) return;
     if (f.mime === "inode/directory" || f.mime === "application/x-directory") {
-      setFolder(`${f.folderPath === "/" ? "" : f.folderPath}/${f.name}`);
-      navigate("/drive/my-drive");
+      const next = `${f.folderPath === "/" ? "" : f.folderPath}/${f.name}`;
+      navigate(`/drive/folder/${encodeURIComponent(next)}`);
     } else onOpenFile?.(f);
     onOpenChange(false);
   };
