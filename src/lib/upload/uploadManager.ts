@@ -194,8 +194,8 @@ async function commitUploadedFileToStore(channelId: string, newFile: TeleFile): 
 }
 
 export const SMALL_UPLOAD_BATCH_MAX_BYTES = 2 * 1024 * 1024;
-export const MAX_CONCURRENT_SMALL_UPLOADS = 4;
-export const MAX_CONCURRENT_LARGE_UPLOADS = 2;
+export const MAX_CONCURRENT_SMALL_UPLOADS = 8;
+export const MAX_CONCURRENT_LARGE_UPLOADS = 4;
 
 let isProcessing = false;
 let queueRetryTimer: ReturnType<typeof setTimeout> | null = null;
