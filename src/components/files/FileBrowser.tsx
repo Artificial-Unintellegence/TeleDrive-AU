@@ -594,6 +594,17 @@ const FileGridCard = React.memo(function FileGridCard({
           {file.offline && (
             <CheckCircle className="absolute top-2 left-2 h-4 w-4 text-emerald-500 fill-emerald-500/20 shrink-0" />
           )}
+          {!isMobile && !file.trashed && (
+            <div
+              data-no-drag
+              onClick={(e) => e.stopPropagation()}
+              className="pointer-events-auto absolute bottom-2 right-2 flex items-center gap-1 px-1.5 py-1 rounded-full bg-white/90 dark:bg-[#141518]/90 backdrop-blur-md border border-slate-200/80 dark:border-white/[0.08] shadow-md opacity-0 group-hover:opacity-100 transition-opacity"
+            >
+              <button type="button" onClick={() => onPreview(file)} title="Preview" className="p-1 rounded-full hover:bg-slate-200/70 dark:hover:bg-white/10 text-[#444746] dark:text-[#c4c7c5] cursor-pointer"><Eye className="h-3.5 w-3.5" /></button>
+              {onShare && <button type="button" onClick={() => onShare(file)} title="Share Link" className="p-1 rounded-full hover:bg-slate-200/70 dark:hover:bg-white/10 text-sky-600 dark:text-sky-400 cursor-pointer"><Share2 className="h-3.5 w-3.5" /></button>}
+              <button type="button" onClick={() => onDownload(file)} title="Download" className="p-1 rounded-full hover:bg-slate-200/70 dark:hover:bg-white/10 text-[#444746] dark:text-[#c4c7c5] cursor-pointer"><Download className="h-3.5 w-3.5" /></button>
+            </div>
+          )}
         </div>
 
         {/* Bottom details footer */}

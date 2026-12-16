@@ -252,14 +252,23 @@ export default function StorageSection() {
           </span>
         </div>
 
-        {/* Google Drive style linear progress meter */}
-        <div className="space-y-1.5">
-          <div className="h-2 rounded-full bg-slate-100 dark:bg-[#060709] overflow-hidden">
-            <div className="h-full bg-[#0B57D0] dark:bg-[#1a73e8] w-3 rounded-full" />
+        {/* Segmented Aero-Prism Category Meter */}
+        <div className="space-y-2">
+          <div className="h-2.5 rounded-full bg-slate-100 dark:bg-[#060709] overflow-hidden flex gap-0.5">
+            {[
+              { label: "Videos", color: "bg-violet-500", bytes: activeFiles.filter((f) => f.mime?.startsWith("video/")).reduce((a, f) => a + safeSize(f.size), 0) },
+              { label: "Images", color: "bg-sky-500", bytes: activeFiles.filter((f) => f.mime?.startsWith("image/")).reduce((a, f) => a + safeSize(f.size), 0) },
+              { label: "Docs", color: "bg-emerald-500", bytes: activeFiles.filter((f) => f.mime?.includes("pdf") || f.mime?.includes("document") || f.mime?.startsWith("text/")).reduce((a, f) => a + safeSize(f.size), 0) },
+              { label: "Other", color: "bg-amber-500", bytes: activeFiles.filter((f) => !f.mime?.startsWith("video/") && !f.mime?.startsWith("image/") && !f.mime?.includes("pdf") && !f.mime?.includes("document") && !f.mime?.startsWith("text/")).reduce((a, f) => a + safeSize(f.size), 0) },
+            ].map((seg) => totalSizeBytes > 0 && seg.bytes > 0 ? (
+              <div key={seg.label} className={`${seg.color} h-full transition-all`} style={{ width: `${Math.max((seg.bytes / totalSizeBytes) * 100, 3)}%` }} title={`${seg.label}: ${formatBytes(seg.bytes)}`} />
+            ) : null)}
           </div>
-          <div className="flex justify-between text-[11px] text-[#747775] dark:text-[#8E918F] font-medium">
-            <span>0 Bytes</span>
-            <span>{t("storage.meterLabel")}</span>
+          <div className="flex flex-wrap gap-4 text-[11px] text-[#747775] dark:text-[#8E918F] font-medium">
+            <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-violet-500" />Videos</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-sky-500" />Images</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-500" />Docs</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-500" />Archives & Other</span>
           </div>
         </div>
 

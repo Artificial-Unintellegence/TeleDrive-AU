@@ -91,6 +91,16 @@ export default function SearchBar({ autoFocus, onBlur }: { autoFocus?: boolean; 
           className="w-full h-full bg-transparent border-0 outline-none focus:outline-none focus:ring-0 px-0 text-base md:text-sm text-foreground placeholder:text-muted-foreground"
         />
 
+        {!query && (
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }))}
+            className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-mono text-[#747775] dark:text-[#8e918f] bg-white/80 dark:bg-white/[0.06] border border-slate-200/80 dark:border-white/[0.08] hover:text-foreground shrink-0 ml-2 cursor-pointer"
+            title="Open Command Palette (Ctrl+K)"
+          >
+            Ctrl K
+          </button>
+        )}
         {query && (
           <Button
             type="button"
