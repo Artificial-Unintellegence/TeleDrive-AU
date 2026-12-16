@@ -40,6 +40,17 @@ function formatEta(seconds: number): string {
   return s > 0 ? `${m}m ${s}s` : `${m}m`;
 }
 
+function ChunkPulseBars() {
+  return (
+    <span className="inline-flex items-end gap-0.5 h-3 shrink-0" aria-hidden="true">
+      <span className="w-0.5 h-2 bg-sky-500 rounded-full animate-pulse" />
+      <span className="w-0.5 h-3 bg-[#0b57d0] dark:bg-[#a8c7fa] rounded-full animate-pulse [animation-delay:150ms]" />
+      <span className="w-0.5 h-1.5 bg-sky-400 rounded-full animate-pulse [animation-delay:300ms]" />
+      <span className="w-0.5 h-2.5 bg-[#0b57d0] dark:bg-[#a8c7fa] rounded-full animate-pulse [animation-delay:450ms]" />
+    </span>
+  );
+}
+
 function CircularProgress({ value }: { value: number }) {
   const radius = 7;
   const circumference = 2 * Math.PI * radius;
@@ -116,6 +127,12 @@ export function UploadProgressPanel() {
   const errorCount = uploadError + downloadError;
   const totalCount = uploadQueue.length + downloads.length;
 
+  const activeSpeedBytes = [
+    ...uploadQueue.filter((i) => i.status === "uploading").map((i) => i.speed || 0),
+    ...downloads.filter((i) => i.status === "downloading").map((i) => i.speed || 0),
+  ].reduce((a, b) => a + b, 0);
+  const pendingUploads = uploadQueue.filter((i) => i.status === "pending").length;
+
   const isAllFinished = doneCount + errorCount + downloads.filter(
     (item) => item.status === "cancelled"
   ).length === totalCount;
@@ -146,10 +163,10 @@ export function UploadProgressPanel() {
       aria-label={t("transfers.panelLabel", "File transfers")}
       aria-live="polite"
       className={cn(
-        "fixed z-50 flex flex-col bg-white dark:bg-[#111214] border border-slate-200/90 dark:border-white/[0.08] shadow-2xl rounded-2xl overflow-hidden transition-all duration-300 transform select-none",
+        "fixed z-50 flex flex-col bg-white/92 dark:bg-[#111214]/92 backdrop-blur-xl border border-sky-500/25 dark:border-sky-400/20 shadow-2xl rounded-2xl overflow-hidden transition-all duration-300 transform select-none",
         isMinimized
-          ? "bottom-[calc(var(--mobile-nav-height)+var(--safe-area-bottom,0px)+12px)] md:bottom-[max(1.5rem,var(--safe-area-bottom,0px))] h-12 left-3 right-20 md:left-auto md:right-6 md:w-88"
-          : "bottom-[calc(var(--mobile-nav-height)+var(--safe-area-bottom,0px)+5.25rem)] md:bottom-[max(1.5rem,var(--safe-area-bottom,0px))] h-[min(22rem,calc(100dvh-13rem))] md:h-[min(24rem,calc(100dvh-6rem))] left-3 right-3 md:left-auto md:right-6 md:w-88"
+          ? "bottom-[calc(var(--mobile-nav-height)+var(--safe-area-bottom,0px)+12px)] md:bottom-[max(1.5rem,var(--safe-area-bottom,0px))] h-12 left-3 right-20 md:left-auto md:right-6 md:w-96"
+          : "bottom-[calc(var(--mobile-nav-height)+var(--safe-area-bottom,0px)+5.25rem)] md:bottom-[max(1.5rem,var(--safe-area-bottom,0px))] h-[min(22rem,calc(100dvh-13rem))] md:h-[min(24rem,calc(100dvh-6rem))] left-3 right-3 md:left-auto md:right-6 md:w-96"
       )}
     >
       <div
@@ -168,13 +185,23 @@ export function UploadProgressPanel() {
           ) : (
             <Loader2 className="h-4.5 w-4.5 text-[#0b57d0] dark:text-[#a8c7fa] animate-spin shrink-0" />
           )}
-          <span className="text-xs font-medium truncate pr-2">
-            {activeCount > 0
-              ? t("transfers.active", { count: activeCount })
-              : errorCount > 0
-                ? t("transfers.failed", { count: errorCount })
-                : t("transfers.complete", { count: doneCount })}
-          </span>
+          <div className="flex flex-col min-w-0 pr-1">
+            <div className="flex items-center gap-1.5">
+              {activeCount > 0 && <ChunkPulseBars />}
+              <span className="text-xs font-semibold truncate">
+                {activeCount > 0
+                  ? `${activeCount} active${pendingUploads > 0 ? ` · ${pendingUploads} queued` : ""}`
+                  : errorCount > 0
+                    ? t("transfers.failed", { count: errorCount })
+                    : t("transfers.complete", { count: doneCount })}
+              </span>
+            </div>
+            {activeCount > 0 && (
+              <span className="text-[10px] font-mono text-[#0b57d0] dark:text-[#a8c7fa] truncate">
+                {activeSpeedBytes > 0 ? `${formatBytes(activeSpeedBytes)}/s` : "Connecting DC…"} · 512 KiB MTProto
+              </span>
+            )}
+          </div>
         </div>
 
         <div
