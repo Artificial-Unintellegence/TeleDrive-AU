@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState, useRef, useCallback } from "react"
 import { useTranslation } from "react-i18next";
 import {
   HardDrive,
-  Tv,
   Clock,
   Star,
   Trash2,
@@ -629,6 +628,7 @@ export default function DriveLayout() {
     };
   }, [files]);
 
+  const uploadQueue = useFileStore((s) => s.uploadQueue);
   const navItems = useMemo(() => {
     const items: Array<{
       label: string;

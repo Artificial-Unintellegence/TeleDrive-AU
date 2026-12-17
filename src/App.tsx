@@ -19,7 +19,7 @@ import ArchivedPage from "./pages/ArchivedPage";
 import SearchPage from "./pages/SearchPage";
 import BackupsPage from "./pages/BackupsPage";
 import BackupsFolderPage from "./pages/BackupsFolderPage";
-const CinemaPage = lazy(() => import("./pages/CinemaPage"));
+const TransfersPage = lazy(() => import("./pages/TransfersPage"));
 
 // Lazy pages
 const DriveLayout = lazy(() => import("./components/layout/DriveLayout"));
