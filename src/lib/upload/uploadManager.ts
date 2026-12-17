@@ -421,7 +421,7 @@ export async function processQueue(): Promise<void> {
             );
 
             if (match?.kind === "exact_in_folder") {
-              updateQueueItem(item.id, { status: "done", progress: 100 });
+              updateQueueItem(item.id, { status: "done", progress: 100, completedAt: Date.now() });
               toast.info(
                 i18n.t("messages:upload.duplicateSkipped", {
                   name: item.name,
@@ -606,7 +606,7 @@ export async function processQueue(): Promise<void> {
             }
           }
 
-          updateQueueItem(item.id, { status: "done", progress: 100 });
+          updateQueueItem(item.id, { status: "done", progress: 100, completedAt: Date.now() });
           useSupportStore.getState().incrementUploadCount();
           toast.success(i18n.t("messages:upload.success", { name: item.name }));
 

@@ -23,6 +23,8 @@ export interface DownloadItem {
   error?: string;
   channelId: string;
   messageId: number;
+  startedAt?: number;
+  completedAt?: number;
 }
 
 interface TransferState {
@@ -37,11 +39,11 @@ interface TransferState {
 export const useTransferStore = create<TransferState>((set) => ({
   downloads: [],
   addDownload: (item) =>
-    set((state) => ({ downloads: [...state.downloads, item] })),
+    set((state) => ({ downloads: [...state.downloads, { ...item, startedAt: item.startedAt ?? Date.now() }] })),
   updateDownload: (id, patch) =>
     set((state) => ({
       downloads: state.downloads.map((item) =>
-        item.id === id ? { ...item, ...patch } : item
+        item.id === id ? { ...item, ...patch, ...(patch.status === "done" && !item.completedAt ? { completedAt: Date.now() } : {}) } : item
       ),
     })),
   removeDownload: (id) =>
