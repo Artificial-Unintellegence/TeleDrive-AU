@@ -804,10 +804,12 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
   const indexLoadState = useFileStore((state) => state.indexLoadState);
   const indexLoadError = useFileStore((state) => state.indexLoadError);
   const [retryingIndex, setRetryingIndex] = useState(false);
+  const [selectionMode, setSelectionMode] = useState(false);
   const setFolder = useFileStore((state) => state.setFolder);
   const toggleSelect = useFileStore((state) => state.toggleSelect);
   const setSelectedIds = useFileStore((state) => state.setSelectedIds);
-  const clearSelection = useFileStore((state) => state.clearSelection);
+  const rawClearSelection = useFileStore((state) => state.clearSelection);
+  const clearSelection = useCallback(() => { rawClearSelection(); setSelectionMode(false); }, [rawClearSelection]);
 
   const {
     viewMode,
@@ -1594,7 +1596,7 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
     }
     const isDir = file.mime === "inode/directory" || file.mime === "application/x-directory";
     // On mobile & touch devices without active multi-selection, single-tap a directory to navigate directly
-    if (showTouchAffordances && selectedIds.length === 0 && isDir) {
+    if (showTouchAffordances && !selectionMode && selectedIds.length === 0 && isDir) {
       handleItemDoubleClick(file);
       return;
     }
@@ -1844,8 +1846,46 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
             )}
           </div>
 
-          {/* Desktop Toolbar Controls */}
-          <div className="hidden md:flex items-center gap-1.5">
+          {/* Toolbar Controls: Select, Select All & View Switcher */}
+          <div className="flex items-center gap-1.5">
+            {displayFiles.length > 0 && (
+              <>
+                <Button
+                  type="button"
+                  variant={selectionMode || selectedIds.length > 0 ? "secondary" : "outline"}
+                  size="sm"
+                  onClick={() => {
+                    if (selectionMode || selectedIds.length > 0) {
+                      clearSelection();
+                    } else {
+                      setSelectionMode(true);
+                      if (displayFiles[0]) setSelectedIds([displayFiles[0].id]);
+                    }
+                  }}
+                  className="h-8.5 rounded-full text-xs px-3 font-medium cursor-pointer"
+                >
+                  <CheckCircle className="mr-1.5 h-3.5 w-3.5" />
+                  {selectionMode || selectedIds.length > 0 ? t("browser.cancelSelect", "Done") : t("browser.select", "Select")}
+                </Button>
+                {(selectionMode || selectedIds.length > 0) && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (selectedIds.length === displayFiles.length) {
+                        setSelectedIds([]);
+                      } else {
+                        setSelectedIds(displayFiles.map((f) => f.id));
+                      }
+                    }}
+                    className="h-8.5 rounded-full text-xs px-3 font-medium cursor-pointer"
+                  >
+                    {selectedIds.length === displayFiles.length ? t("browser.deselectAll", "Deselect All") : t("browser.selectAll", "Select All")}
+                  </Button>
+                )}
+              </>
+            )}
             {mode === "trash" && displayFiles.length > 0 && (
               <Button
                 variant="outline"

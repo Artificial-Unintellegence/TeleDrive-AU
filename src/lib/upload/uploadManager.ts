@@ -767,7 +767,14 @@ export function addFilesToUploadQueue(
   baseFolderOverride?: string
 ) {
   const { addToQueue, currentFolder } = useFileStore.getState();
-  const baseFolder = normalizeFolderPath(baseFolderOverride ?? currentFolder);
+  let routeFolder: string | undefined;
+  if (typeof window !== "undefined" && window.location?.pathname?.startsWith("/drive/folder/")) {
+    const rawSegs = window.location.pathname.slice("/drive/folder/".length).split("/").filter(Boolean);
+    if (rawSegs.length > 0) {
+      routeFolder = normalizeFolderPath(rawSegs.map((seg) => { try { return decodeURIComponent(seg); } catch { return seg; } }).join("/"));
+    }
+  }
+  const baseFolder = normalizeFolderPath(baseFolderOverride ?? (currentFolder !== "/" ? currentFolder : routeFolder ?? "/"));
   let addedCount = 0;
 
   files.forEach((entry) => {

@@ -101,14 +101,14 @@ export default function ThemeSection() {
 
       <div className="p-5 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#0c0d0f] space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#747775]">Marvel & HUD Overhaul Presets</span>
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#747775]">Disney & Marvel Overhaul Presets</span>
           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-sky-500"><Sparkles className="h-3 w-3" /> Full UI Overhaul</span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {THEME_PRESETS.map((p) => {
             const selected = activeName === p.name;
             return (
-              <button key={p.name} type="button" onClick={() => { if (p.name !== "Aero Prism (Default)") setTheme("dark"); setCfg(p); setActiveName(p.name); applyCustomTheme(p); }} className={`p-3.5 rounded-2xl border flex items-center justify-between text-left transition-all cursor-pointer ${selected ? "border-[#0B57D0] bg-[#EDF2FC]/60 dark:bg-[#004A77]/30" : "border-slate-200/70 dark:border-white/[0.06] hover:bg-[#F0F4F9] dark:hover:bg-white/[0.04]"}`}>
+              <button key={p.name} type="button" onClick={() => { if (p.name === "Pixar Toybox Sky") setTheme("light"); else if (p.name !== "Aero Prism (Default)") setTheme("dark"); setCfg(p); setActiveName(p.name); applyCustomTheme(p); }} className={`p-3.5 rounded-2xl border flex items-center justify-between text-left transition-all cursor-pointer ${selected ? "border-[#0B57D0] bg-[#EDF2FC]/60 dark:bg-[#004A77]/30" : "border-slate-200/70 dark:border-white/[0.06] hover:bg-[#F0F4F9] dark:hover:bg-white/[0.04]"}`}>
                 <div className="flex items-center gap-3">
                   <span className="h-8 w-8 rounded-xl shrink-0 border border-white/20" style={{ background: `linear-gradient(135deg, ${p.primary}, ${p.secondary})` }} />
                   <span className="text-xs font-semibold text-[#1F1F1F] dark:text-[#E3E3E3]">{p.name}</span>
@@ -131,8 +131,25 @@ export default function ThemeSection() {
             <div className="flex justify-between"><span>Hologram Glass Blur</span><span className="font-mono">{cfg.glassBlur}px</span></div>
             <input type="range" min={0} max={24} value={cfg.glassBlur} onChange={(e) => updateField("glassBlur", Number(e.target.value))} className="w-full cursor-pointer" />
           </label>
+          <label className="space-y-1.5 text-xs">
+            <div className="flex justify-between"><span>Shadow Artwork Opacity</span><span className="font-mono">{cfg.artworkOpacity ?? 16}%</span></div>
+            <input type="range" min={0} max={35} value={cfg.artworkOpacity ?? 16} onChange={(e) => updateField("artworkOpacity", Number(e.target.value))} className="w-full cursor-pointer" />
+          </label>
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span>Theme Silhouette</span>
+            <select value={cfg.artwork || "auto"} onChange={(e) => updateField("artwork", e.target.value as any)} className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/[0.1] bg-transparent text-xs cursor-pointer">
+              <option value="auto">Auto (Preset)</option>
+              <option value="castle">Disney Castle & Star</option>
+              <option value="studio">Classic Studio Emblem</option>
+              <option value="reactor">Stark Arc Reactor HUD</option>
+              <option value="none">None</option>
+            </select>
+          </div>
           <button type="button" onClick={() => updateField("hudGrid", !cfg.hudGrid)} className={`p-3 rounded-xl border text-xs font-medium flex items-center justify-between cursor-pointer ${cfg.hudGrid ? "border-[#0B57D0] bg-sky-500/10 text-[#0B57D0] dark:text-sky-300" : "border-slate-200/70 dark:border-white/[0.06]"}`}>
             <span>Tactical HUD Grid Overlay</span><span>{cfg.hudGrid ? "ON" : "OFF"}</span>
+          </button>
+          <button type="button" onClick={() => updateField("starlight", !cfg.starlight)} className={`p-3 rounded-xl border text-xs font-medium flex items-center justify-between cursor-pointer ${cfg.starlight ? "border-[#0B57D0] bg-sky-500/10 text-[#0B57D0] dark:text-sky-300" : "border-slate-200/70 dark:border-white/[0.06]"}`}>
+            <span>Enchanted Starlight Backdrop</span><span>{cfg.starlight ? "ON" : "OFF"}</span>
           </button>
           <button type="button" onClick={() => updateField("monoFont", !cfg.monoFont)} className={`p-3 rounded-xl border text-xs font-medium flex items-center justify-between cursor-pointer ${cfg.monoFont ? "border-[#0B57D0] bg-sky-500/10 text-[#0B57D0] dark:text-sky-300" : "border-slate-200/70 dark:border-white/[0.06]"}`}>
             <span>J.A.R.V.I.S. Tech Monospace</span><span>{cfg.monoFont ? "ON" : "OFF"}</span>
