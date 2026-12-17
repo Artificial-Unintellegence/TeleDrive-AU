@@ -141,7 +141,9 @@ export default function ThemeSection() {
               <option value="auto">Auto (Preset)</option>
               <option value="castle">Disney Castle & Star</option>
               <option value="studio">Classic Studio Emblem</option>
-              <option value="reactor">Stark Arc Reactor HUD</option>
+              <option value="frozen">Frozen Arendelle</option>
+            <option value="mark85">Stark Mark LXXXV</option>
+            <option value="reactor">Stark Arc Reactor HUD</option>
               <option value="none">None</option>
             </select>
           </div>
