@@ -137,7 +137,7 @@ export default function ThemeSection() {
           </label>
           <div className="flex items-center justify-between gap-2 text-xs">
             <span>Theme Silhouette</span>
-            <select style={{ backgroundColor: "#0d1322", color: "#f1f5f9" }} value={cfg.artwork || "auto"} onChange={(e) => updateField("artwork", e.target.value as any)} className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/[0.1] bg-transparent text-xs cursor-pointer">
+            <select style={{ WebkitAppearance: "none", appearance: "none", backgroundColor: "#0f172a", color: "#f8fafc", borderColor: "#334155" }}  value={cfg.artwork || "auto"} onChange={(e) => updateField("artwork", e.target.value as any)} className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/[0.1] bg-transparent text-xs cursor-pointer">
               <option value="auto">Auto (Preset)</option>
               <option value="castle">Disney Castle & Star</option>
               <option value="studio">Classic Studio Emblem</option>
