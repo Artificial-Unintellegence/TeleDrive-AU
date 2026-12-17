@@ -1902,7 +1902,7 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
               variant="ghost"
               size="icon"
               onClick={() => setViewMode(viewMode === "grid" ? "list" : "grid")}
-              className="h-9 w-9 rounded-full hover:bg-[#e9eef6] dark:hover:bg-[#1f2124] text-[#444746] dark:text-[#c4c7c5] cursor-pointer"
+              className="hidden md:inline-flex h-9 w-9 rounded-full hover:bg-[#e9eef6] dark:hover:bg-[#1f2124] text-[#444746] dark:text-[#c4c7c5] cursor-pointer"
               title={viewMode === "grid" ? t("browser.switchToListView") : t("browser.switchToGridView")}
             >
               {viewMode === "grid" ? (

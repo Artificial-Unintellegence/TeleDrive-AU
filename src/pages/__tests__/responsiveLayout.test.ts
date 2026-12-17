@@ -121,7 +121,7 @@ describe("Responsive UI & Display-Size Invariants", () => {
     const uploadPanelSrc = fs.readFileSync(path.join(ROOT_DIR, "src/components/upload/UploadProgressPanel.tsx"), "utf8");
     const sonnerSrc = fs.readFileSync(path.join(ROOT_DIR, "src/components/ui/sonner.tsx"), "utf8");
 
-    expect(fileBrowserSrc).toContain("hidden md:flex items-center gap-1.5");
+    expect(fileBrowserSrc).toContain("hidden md:inline-flex");
     expect(fileBrowserSrc).toContain("md:p-5 space-y-3.5");
     expect(fileBrowserSrc).not.toContain("2xl:px-10");
     expect(fileBrowserSrc).not.toContain("-m-0.5");
