@@ -12,6 +12,7 @@ import { initPlatform } from "./lib/platform";
 
 logger.log("main.tsx: Loaded entrypoint script");
 initPlatform();
+import("./lib/theme/customTheme").then((m) => m.initCustomTheme());
 
 // Mount React immediately to prevent blank white screens
 const rootElement = document.getElementById("root");

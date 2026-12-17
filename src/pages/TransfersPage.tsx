@@ -76,7 +76,8 @@ export default function TransfersPage() {
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-white/[0.06] rounded-2xl border border-slate-200/80 dark:border-white/[0.06] bg-white dark:bg-[#0c0d0f] overflow-hidden">
             {uploadQueue.map((item) => {
-              const doneBytes = Math.round(((item.progress || 0) / 100) * (item.size || 0));
+              const exactPct = item.size > 0 && item.uploadedBytes !== undefined ? Math.min(99.9, (item.uploadedBytes / item.size) * 100) : (item.progress || 0);
+              const doneBytes = item.uploadedBytes ?? Math.round((exactPct / 100) * (item.size || 0));
               return (
                 <div key={item.id} className="p-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-3">
@@ -94,7 +95,7 @@ export default function TransfersPage() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0 text-xs">
-                      {item.status === "uploading" && <span className="font-mono font-bold text-[#0b57d0] dark:text-sky-400">{item.progress}%</span>}
+                      {item.status === "uploading" && <span className="font-mono font-bold text-[#0b57d0] dark:text-sky-400">{exactPct > 0 && exactPct < 10 ? `${exactPct.toFixed(1)}%` : `${Math.round(exactPct)}%`}</span>}
                       {item.status === "pending" && <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.06]">Queued</span>}
                       {item.status === "done" && <CheckCircle2 className="h-4 w-4 text-emerald-500" />}
                       {item.status === "error" && (
@@ -110,7 +111,7 @@ export default function TransfersPage() {
                   </div>
                   {(item.status === "uploading" || item.status === "pending") && (
                     <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-white/[0.06] overflow-hidden">
-                      <div className="h-full rounded-full bg-gradient-to-r from-[#0b57d0] via-sky-400 to-[#0b57d0] transition-all duration-300 animate-pulse" style={{ width: `${Math.max(item.status === "uploading" ? 4 : 0, item.progress || 0)}%` }} />
+                      <div className="h-full rounded-full bg-gradient-to-r from-[#0b57d0] via-sky-400 to-[#0b57d0] transition-all duration-300 animate-pulse" style={{ width: `${Math.max(item.status === "uploading" ? 4 : 0, exactPct)}%` }} />
                     </div>
                   )}
                 </div>
