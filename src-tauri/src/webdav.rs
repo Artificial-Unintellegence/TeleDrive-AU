@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Emitter, State};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::{Notify, RwLock};
@@ -204,8 +204,8 @@ pub async fn webdav_mount_drive(app: AppHandle, state: State<'_, WebDavState>, d
     #[cfg(target_os = "linux")]
     let target = {
         let uri = format!("dav://127.0.0.1:{}/", port);
-        let cmd = tokio::process::Command::new("gio").args(["mount", &uri]).stdin(std::process::Stdio::null()).output();
-        if let Ok(Ok(out)) = tokio::time::timeout(std::time::Duration::from_secs(6), cmd).await {
+        let u = uri.clone(); let cmd = tokio::task::spawn_blocking(move || std::process::Command::new("gio").args(["mount", &u]).stdin(std::process::Stdio::null()).output());
+        if let Ok(Ok(Ok(out))) = tokio::time::timeout(std::time::Duration::from_secs(6), cmd).await {
             if !out.status.success() {
                 let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
                 if !err.is_empty() && !err.contains("already mounted") { return Err(err); }
