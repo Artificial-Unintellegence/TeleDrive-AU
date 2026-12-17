@@ -1,181 +1,62 @@
-export type ThemeArtworkType = "auto" | "castle" | "agrabah" | "studio" | "reactor" | "shield" | "custom" | "none";
-
+export type ThemeArtworkType = "auto" | "castle" | "agrabah" | "frozen" | "studio" | "reactor" | "shield" | "custom" | "none";
 export interface CustomThemeConfig {
-  name: string;
-  primary: string;
-  secondary: string;
-  background: string;
-  surface: string;
-  card: string;
-  foreground: string;
-  border: string;
-  radius: string;
-  glowIntensity: number;
-  glassBlur: number;
-  hudGrid: boolean;
-  starlight?: boolean;
-  monoFont: boolean;
-  artwork?: ThemeArtworkType;
-  artworkOpacity?: number;
-  customArtworkDataUrl?: string;
-  rawCss?: string;
+  name: string; primary: string; secondary: string; background: string; surface: string;
+  card: string; foreground: string; border: string; radius: string; glowIntensity: number;
+  glassBlur: number; hudGrid: boolean; starlight?: boolean; monoFont: boolean;
+  artwork?: ThemeArtworkType; artworkOpacity?: number; customArtworkDataUrl?: string; rawCss?: string;
 }
-
 const STORAGE_KEY = "teledrive_custom_theme_v2";
 const STYLE_TAG_ID = "teledrive-custom-theme-vars";
 const WATERMARK_ID = "teledrive-theme-watermark";
-
 export const THEME_PRESETS: CustomThemeConfig[] = [
-  { name: "Aero Prism (Default)", primary: "#0b57d0", secondary: "#38bdf8", background: "", surface: "", card: "", foreground: "", border: "", radius: "0.75rem", glowIntensity: 0, glassBlur: 8, hudGrid: false, starlight: false, monoFont: false, artwork: "none", artworkOpacity: 16 },
-  { name: "Disney Agrabah Lamp & Tiara", primary: "#06b6d4", secondary: "#fbbf24", background: "#050a18", surface: "#0a152e", card: "#102042", foreground: "#ecfeff", border: "#1e3a6e", radius: "1.2rem", glowIntensity: 80, glassBlur: 14, hudGrid: false, starlight: true, monoFont: false, artwork: "agrabah", artworkOpacity: 20 },
-  { name: "Disney Castle Starlight", primary: "#3b82f6", secondary: "#fbbf24", background: "#060919", surface: "#0c132e", card: "#121c42", foreground: "#f8fafc", border: "#243673", radius: "1.15rem", glowIntensity: 75, glassBlur: 14, hudGrid: false, starlight: true, monoFont: false, artwork: "castle", artworkOpacity: 18 },
-  { name: "Frozen Arendelle Ice", primary: "#38bdf8", secondary: "#a5b4fc", background: "#05111d", surface: "#0a1d30", card: "#102a45", foreground: "#f0f9ff", border: "#1e4976", radius: "1.1rem", glowIntensity: 80, glassBlur: 16, hudGrid: false, starlight: true, monoFont: false, artwork: "castle", artworkOpacity: 18 },
-  { name: "Mickey Classic Studio", primary: "#e11d48", secondary: "#facc15", background: "#0b090d", surface: "#151118", card: "#1f1924", foreground: "#fffbeb", border: "#3f2e3e", radius: "1rem", glowIntensity: 65, glassBlur: 12, hudGrid: false, starlight: true, monoFont: false, artwork: "studio", artworkOpacity: 18 },
-  { name: "Stark Mark LXXXV (Armor & Reactor)", primary: "#ef4444", secondary: "#f59e0b", background: "#090507", surface: "#130a0d", card: "#1c0f14", foreground: "#fef2f2", border: "#451a1f", radius: "0.5rem", glowIntensity: 80, glassBlur: 14, hudGrid: true, starlight: false, monoFont: true, artwork: "reactor", artworkOpacity: 20 },
-  { name: "Arc Reactor HUD (Stark Cyan)", primary: "#00e5ff", secondary: "#3b82f6", background: "#040812", surface: "#081224", card: "#0d1b33", foreground: "#e0f7fa", border: "#163a5f", radius: "0.35rem", glowIntensity: 85, glassBlur: 16, hudGrid: true, starlight: false, monoFont: true, artwork: "reactor", artworkOpacity: 22 },
-  { name: "Vibranium Shield & Wakanda", primary: "#a855f7", secondary: "#ec4899", background: "#070510", surface: "#100b21", card: "#181130", foreground: "#f5f3ff", border: "#3b2366", radius: "0.75rem", glowIntensity: 80, glassBlur: 14, hudGrid: true, starlight: false, monoFont: false, artwork: "shield", artworkOpacity: 20 },
+  { name: "Aero Prism (Default)", primary: "#0b57d0", secondary: "#38bdf8", background: "", surface: "", card: "", foreground: "", border: "", radius: "0.75rem", glowIntensity: 0, glassBlur: 8, hudGrid: false, starlight: false, monoFont: false, artwork: "none", artworkOpacity: 20 },
+  { name: "Disney Agrabah Lamp & Tiara", primary: "#06b6d4", secondary: "#fbbf24", background: "#050a18", surface: "#0a152e", card: "#102042", foreground: "#ecfeff", border: "#1e3a6e", radius: "1.2rem", glowIntensity: 80, glassBlur: 14, hudGrid: false, starlight: true, monoFont: false, artwork: "agrabah", artworkOpacity: 28 },
+  { name: "Disney Castle Starlight", primary: "#3b82f6", secondary: "#fbbf24", background: "#060919", surface: "#0c132e", card: "#121c42", foreground: "#f8fafc", border: "#243673", radius: "1.15rem", glowIntensity: 75, glassBlur: 14, hudGrid: false, starlight: true, monoFont: false, artwork: "castle", artworkOpacity: 25 },
+  { name: "Frozen Arendelle Ice", primary: "#38bdf8", secondary: "#a5b4fc", background: "#05111d", surface: "#0a1d30", card: "#102a45", foreground: "#f0f9ff", border: "#1e4976", radius: "1.1rem", glowIntensity: 80, glassBlur: 16, hudGrid: false, starlight: true, monoFont: false, artwork: "frozen", artworkOpacity: 25 },
+  { name: "Mickey Classic Studio", primary: "#e11d48", secondary: "#facc15", background: "#0b090d", surface: "#151118", card: "#1f1924", foreground: "#fffbeb", border: "#3f2e3e", radius: "1rem", glowIntensity: 65, glassBlur: 12, hudGrid: false, starlight: true, monoFont: false, artwork: "studio", artworkOpacity: 24 },
+  { name: "Stark Mark LXXXV (Armor & Reactor)", primary: "#ef4444", secondary: "#f59e0b", background: "#090507", surface: "#130a0d", card: "#1c0f14", foreground: "#fef2f2", border: "#451a1f", radius: "0.5rem", glowIntensity: 80, glassBlur: 14, hudGrid: true, starlight: false, monoFont: true, artwork: "reactor", artworkOpacity: 26 },
+  { name: "Arc Reactor HUD (Stark Cyan)", primary: "#00e5ff", secondary: "#3b82f6", background: "#040812", surface: "#081224", card: "#0d1b33", foreground: "#e0f7fa", border: "#163a5f", radius: "0.35rem", glowIntensity: 85, glassBlur: 16, hudGrid: true, starlight: false, monoFont: true, artwork: "reactor", artworkOpacity: 28 },
+  { name: "Vibranium Shield & Wakanda", primary: "#a855f7", secondary: "#ec4899", background: "#070510", surface: "#100b21", card: "#181130", foreground: "#f5f3ff", border: "#3b2366", radius: "0.75rem", glowIntensity: 80, glassBlur: 14, hudGrid: true, starlight: false, monoFont: false, artwork: "shield", artworkOpacity: 26 },
 ];
-
+const NS = "http://w3.org2000/svg";
 function buildArtworkSvg(kind: ThemeArtworkType, p: string, s: string): string {
-  if (kind === "agrabah") {
-    return `<svg viewBox="0 0 460 360" fill="none" xmlns="http://w3.org" class="w-[430px] h-[340px]">
-      <path d="M55 110 A42 42 0 1 0 102 162 A34 34 0 1 1 55 110 Z" fill="${s}" opacity="0.85"/>
-      <path d="M165 130 L185 95 L205 122 L230 78 L255 122 L275 95 L295 130 Z" stroke="${s}" stroke-width="3" fill="${p}33"/>
-      <polygon points="230,96 238,112 230,126 222,112" fill="${s}"/>
-      <path d="M270 215 C245 180, 315 155, 290 115 C270 85, 335 65, 320 35" stroke="${p}" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 6"/>
-      <path d="M140 285 C115 285, 95 262, 85 245 C105 248, 122 258, 142 262 C165 242, 225 242, 255 262 L315 232 C328 226, 336 236, 324 248 L275 282 C265 296, 240 304, 210 304 H175 L155 322 H245 L232 304" fill="${s}" stroke="${p}" stroke-width="2.5"/>
-      <circle cx="360" cy="115" r="3" fill="${s}"/><circle cx="135" cy="70" r="3.5" fill="${s}"/><circle cx="385" cy="185" r="2.5" fill="${p}"/>
-    </svg>`;
-  }
-  if (kind === "castle") {
-    return `<svg viewBox="0 0 420 340" fill="none" xmlns="http://w3.org" class="w-[400px] h-[320px]">
-      <path d="M40 245 C120 115, 290 115, 385 235" stroke="${s}" stroke-width="2.5" stroke-dasharray="6 6" opacity="0.9"/>
-      <polygon points="385,225 389,235 400,235 391,241 394,251 385,245 376,251 379,241 370,235 381,235" fill="${s}"/>
-      <path d="M125 320 V220 H145 V185 L155 155 L165 185 V220 H185 V150 L210 95 L235 150 V220 H255 V185 L265 155 L275 185 V220 H295 V320 Z" fill="${p}"/>
-      <path d="M196 320 V268 A14 14 0 0 1 224 268 V320 Z" fill="#050814"/>
-      <circle cx="95" cy="140" r="3" fill="${s}"/><circle cx="325" cy="125" r="3.5" fill="${s}"/><circle cx="210" cy="65" r="4" fill="${s}"/>
-    </svg>`;
-  }
-  if (kind === "studio") {
-    return `<svg viewBox="0 0 380 340" fill="none" xmlns="http://w3.org" class="w-[350px] h-[310px]">
-      <circle cx="190" cy="205" r="82" fill="${p}"/>
-      <circle cx="118" cy="118" r="48" fill="${p}"/>
-      <circle cx="262" cy="118" r="48" fill="${p}"/>
-      <circle cx="190" cy="205" r="96" stroke="${s}" stroke-width="2" stroke-dasharray="8 6"/>
-    </svg>`;
-  }
-  if (kind === "shield") {
-    return `<svg viewBox="0 0 400 360" fill="none" xmlns="http://w3.org" class="w-[380px] h-[340px]">
-      <circle cx="200" cy="185" r="140" stroke="${p}" stroke-width="14"/>
-      <circle cx="200" cy="185" r="110" stroke="${s}" stroke-width="12"/>
-      <circle cx="200" cy="185" r="80" stroke="${p}" stroke-width="12"/>
-      <circle cx="200" cy="185" r="52" fill="${p}44"/>
-      <polygon points="200,136 213,172 251,172 220,194 232,230 200,208 168,230 180,194 149,172 187,172" fill="${s}"/>
-    </svg>`;
-  }
-  if (kind === "reactor") {
-    return `<svg viewBox="0 0 460 360" fill="none" xmlns="http://w3.org" class="w-[430px] h-[340px]">
-      <path d="M85 85 L125 55 L165 85 L158 175 L125 205 L92 175 Z" stroke="${s}" stroke-width="3" fill="${p}33"/>
-      <polygon points="98,125 118,132 115,142 96,136" fill="${s}"/>
-      <polygon points="152,125 132,132 135,142 154,136" fill="${s}"/>
-      <path d="M102 168 H148" stroke="${s}" stroke-width="3"/>
-      <circle cx="305" cy="195" r="125" stroke="${p}" stroke-width="2" stroke-dasharray="14 8"/>
-      <circle cx="305" cy="195" r="95" stroke="${s}" stroke-width="3" stroke-dasharray="32 12"/>
-      <circle cx="305" cy="195" r="66" stroke="${p}" stroke-width="4"/>
-      <polygon points="305,138 355,225 255,225" stroke="${s}" stroke-width="3" fill="${p}28"/>
-      <circle cx="305" cy="192" r="22" fill="${p}" opacity="0.85"/>
-    </svg>`;
-  }
+  if (kind === "agrabah") return `<svg viewBox="0 0 520 400" fill="none" xmlns="${NS}" class="w-[480px] h-[370px] overflow-visible"><path d="M52 72 A38 38 0 1 0 94 118 A30 30 0 1 1 52 72 Z" fill="${s}" class="td-anim-pulse"/><circle cx="132" cy="48" r="3" fill="${s}" class="td-anim-twinkle-1"/><circle cx="240" cy="36" r="3.5" fill="${s}" class="td-anim-twinkle-2"/><path d="M35 375 V195 C35 135, 115 110, 145 78 C175 110, 255 135, 255 195 V375" stroke="${s}" stroke-width="2" stroke-opacity="0.45" fill="${p}12"/><g fill="${p}" fill-opacity="0.85" stroke="${s}" stroke-width="1.6"><path d="M126 124 L136 106 L146 122 L156 104 L166 124 Z" fill="${s}"/><circle cx="146" cy="115" r="3.5" fill="${p}"/><path d="M158 124 C172 128, 178 142, 176 154 C182 158, 183 163, 177 167 C178 173, 173 181, 162 183 L158 198 C176 206, 186 226, 184 252 L174 282 L192 375 H108 L120 280 C112 254, 116 224, 134 202 L134 184 C122 178, 118 158, 126 124 Z"/><path d="M124 134 C94 140, 74 172, 82 206 C64 224, 62 258, 78 284 C64 306, 68 338, 86 362 C102 342, 108 312, 98 286 C114 262, 114 232, 102 210 C116 190, 120 162, 124 134 Z"/><ellipse cx="92" cy="208" rx="11" ry="3.5" transform="rotate(-18 92 208)" fill="${s}"/><ellipse cx="88" cy="285" rx="12" ry="3.5" transform="rotate(-14 88 285)" fill="${s}"/><circle cx="144" cy="166" r="5" fill="${s}"/></g><g class="td-anim-smoke"><path d="M432 248 C410 215, 468 188, 436 152 C408 120, 465 92, 430 58 C412 40, 442 22, 425 8" stroke="${p}" stroke-width="5.5" stroke-linecap="round"/><path d="M425 245 C448 210, 395 178, 428 140 C452 112, 405 82, 438 48" stroke="${s}" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 8"/><circle cx="418" cy="118" r="3.5" fill="${s}"/><circle cx="448" cy="84" r="2.5" fill="${p}"/></g><g class="td-anim-float"><path d="M292 298 C264 298, 244 274, 232 254 C254 258, 272 268, 294 272 C320 250, 382 250, 412 272 L476 240 C490 234, 498 245, 485 258 L434 295 C422 310, 396 318, 364 318 H328 L308 338 H402 L388 318" fill="${s}" stroke="${p}" stroke-width="2.5"/><circle cx="356" cy="242" r="5" fill="${s}"/></g></svg>`;
+  if (kind === "castle") return `<svg viewBox="0 0 460 360" fill="none" xmlns="${NS}" class="w-[430px] h-[340px] overflow-visible"><path d="M35 235 C135 95, 315 95, 425 225" stroke="${s}" stroke-width="2.5" stroke-dasharray="8 6" class="td-anim-dash"/><polygon points="425,212 430,225 444,225 433,233 437,246 425,238 413,246 417,233 406,225 420,225" fill="${s}" class="td-anim-float"/><path d="M135 340 V230 H158 V190 L170 155 L182 190 V230 H205 V150 L230 88 L255 150 V230 H278 V190 L290 155 L302 190 V230 H325 V340 Z" fill="${p}" stroke="${s}" stroke-width="1.5"/><path d="M214 340 V282 A16 16 0 0 1 246 282 V340 Z" fill="#050814"/><circle cx="110" cy="85" r="4" fill="${s}" class="td-anim-twinkle-1"/><circle cx="345" cy="75" r="4" fill="${p}" class="td-anim-twinkle-2"/></svg>`;
+  if (kind === "frozen") return `<svg viewBox="0 0 460 360" fill="none" xmlns="${NS}" class="w-[430px] h-[340px] overflow-visible"><path d="M150 340 L175 190 L195 245 L230 95 L265 245 L285 190 L310 340 Z" fill="${p}66" stroke="${s}" stroke-width="2"/><g class="td-anim-spin-slow" style="transform-origin:115px 125px"><line x1="115" y1="75" x2="115" y2="175" stroke="${s}" stroke-width="2.5"/><line x1="72" y1="100" x2="158" y2="150" stroke="${s}" stroke-width="2.5"/><line x1="158" y1="100" x2="72" y2="150" stroke="${s}" stroke-width="2.5"/></g><g fill="${s}" class="td-anim-snow"><circle cx="340" cy="65" r="4"/><circle cx="385" cy="120" r="3"/><circle cx="315" cy="155" r="3.5"/></g></svg>`;
+  if (kind === "studio") return `<svg viewBox="0 0 420 360" fill="none" xmlns="${NS}" class="w-[390px] h-[330px] overflow-visible"><circle cx="190" cy="215" r="82" fill="${p}"/><circle cx="118" cy="128" r="48" fill="${p}"/><circle cx="262" cy="128" r="48" fill="${p}"/><g class="td-anim-spin-slow" style="transform-origin:345px 95px"><circle cx="345" cy="95" r="44" stroke="${s}" stroke-width="3" stroke-dasharray="10 6"/><circle cx="345" cy="95" r="14" stroke="${p}" stroke-width="3"/></g></svg>`;
+  if (kind === "shield") return `<svg viewBox="0 0 420 360" fill="none" xmlns="${NS}" class="w-[390px] h-[340px] overflow-visible"><g class="td-anim-spin-slow" style="transform-origin:210px 185px"><circle cx="210" cy="185" r="140" stroke="${p}" stroke-width="14"/><circle cx="210" cy="185" r="110" stroke="${s}" stroke-width="12"/><circle cx="210" cy="185" r="80" stroke="${p}" stroke-width="12"/><polygon points="210,136 223,172 261,172 230,194 242,230 210,208 178,230 190,194 159,172 197,172" fill="${s}"/></g></svg>`;
+  if (kind === "reactor") return `<svg viewBox="0 0 480 370" fill="none" xmlns="${NS}" class="w-[450px] h-[350px] overflow-visible"><path d="M80 85 L120 55 L160 85 L153 175 L120 205 L87 175 Z" stroke="${s}" stroke-width="3" fill="${p}33"/><polygon points="93,125 113,132 110,142 91,136" fill="${s}" class="td-anim-pulse"/><polygon points="147,125 127,132 130,142 149,136" fill="${s}" class="td-anim-pulse"/><g class="td-anim-spin-slow" style="transform-origin:315px 195px"><circle cx="315" cy="195" r="125" stroke="${p}" stroke-width="2.5" stroke-dasharray="14 8"/></g><g class="td-anim-spin-rev" style="transform-origin:315px 195px"><circle cx="315" cy="195" r="95" stroke="${s}" stroke-width="3" stroke-dasharray="32 12"/></g><circle cx="315" cy="195" r="66" stroke="${p}" stroke-width="4"/><polygon points="315,138 365,225 265,225" stroke="${s}" stroke-width="3" fill="${p}28"/><circle cx="315" cy="192" r="22" fill="${p}" class="td-anim-pulse"/></svg>`;
   return "";
 }
-
 export function loadCustomTheme(): CustomThemeConfig | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as CustomThemeConfig) : null;
-  } catch {
-    return null;
-  }
+  try { const raw = localStorage.getItem(STORAGE_KEY); return raw ? (JSON.parse(raw) as CustomThemeConfig) : null; } catch { return null; }
 }
-
 export function applyCustomTheme(cfg: CustomThemeConfig | null): void {
   let tag = document.getElementById(STYLE_TAG_ID) as HTMLStyleElement | null;
   let wm = document.getElementById(WATERMARK_ID) as HTMLDivElement | null;
-  if (!cfg || cfg.name === "Aero Prism (Default)") {
-    localStorage.removeItem(STORAGE_KEY);
-    if (tag) tag.remove();
-    if (wm) wm.remove();
-    return;
-  }
+  if (!cfg || cfg.name === "Aero Prism (Default)") { localStorage.removeItem(STORAGE_KEY); tag?.remove(); wm?.remove(); return; }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
-  if (!tag) {
-    tag = document.createElement("style");
-    tag.id = STYLE_TAG_ID;
-    document.head.appendChild(tag);
-  }
+  if (!tag) { tag = document.createElement("style"); tag.id = STYLE_TAG_ID; document.head.appendChild(tag); }
   const glow = Math.max(0, Math.min(100, cfg.glowIntensity ?? 0)) / 100;
   const blur = Math.max(0, Math.min(24, cfg.glassBlur ?? 12));
   const sec = cfg.secondary || cfg.primary;
-  const vars: string[] = [
-    `--primary: ${cfg.primary};`,
-    `--color-brand-500: ${cfg.primary};`,
-    `--ring: ${cfg.primary};`,
-    `--radius: ${cfg.radius || "0.75rem"};`,
-  ];
+  const vars: string[] = [`--primary: ${cfg.primary};`, `--color-brand-500: ${cfg.primary};`, `--ring: ${cfg.primary};`, `--radius: ${cfg.radius || "0.75rem"};`];
   if (cfg.background) vars.push(`--background: ${cfg.background};`);
   if (cfg.surface) vars.push(`--surface: ${cfg.surface};`);
   if (cfg.card) vars.push(`--card: ${cfg.card};`, `--popover: ${cfg.card};`);
   if (cfg.foreground) vars.push(`--foreground: ${cfg.foreground};`, `--card-foreground: ${cfg.foreground};`);
   if (cfg.border) vars.push(`--border: ${cfg.border};`, `--input: ${cfg.border};`);
-
-  const backdropCss = cfg.starlight
-    ? `background-image: radial-gradient(${sec}55 1.5px, transparent 1.5px), radial-gradient(${cfg.primary}40 1px, transparent 1px), radial-gradient(circle at 50% 0%, ${cfg.primary}22 0%, transparent 65%); background-size: 52px 52px, 29px 29px, 100% 100%; background-position: 0 0, 14px 18px, 0 0;`
-    : cfg.hudGrid
-    ? `background-image: radial-gradient(${cfg.primary}26 1px, transparent 1px), linear-gradient(to right, ${cfg.primary}10 1px, transparent 1px), linear-gradient(to bottom, ${cfg.primary}10 1px, transparent 1px); background-size: 24px 24px, 48px 48px, 48px 48px;`
-    : "";
-  const fontCss = cfg.monoFont
-    ? `--font-sans: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace; --font-heading: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;`
-    : "";
-  const glowCss = glow > 0
-    ? `main, header, aside nav a[aria-current="page"], [data-slot="card"], .rounded-2xl, .rounded-3xl { box-shadow: 0 0 ${Math.round(18 * glow)}px ${cfg.primary}${Math.round(45 * glow).toString(16).padStart(2, "0")}, inset 0 0 ${Math.round(10 * glow)}px ${sec}${Math.round(25 * glow).toString(16).padStart(2, "0")} !important; }`
-    : "";
-
-  tag.textContent = `:root, .dark { ${vars.join(" ")} ${fontCss} }
-body, #root { ${backdropCss} backdrop-filter: blur(${blur}px); }
-main, header, aside { backdrop-filter: blur(${blur}px) !important; }
-${glowCss}
-${cfg.rawCss || ""}`;
-
-  const resolvedArt: ThemeArtworkType =
-    cfg.artwork && cfg.artwork !== "auto"
-      ? cfg.artwork
-      : cfg.starlight
-      ? "castle"
-      : cfg.hudGrid
-      ? "reactor"
-      : "none";
-  const artOpacity = Math.max(0, Math.min(40, cfg.artworkOpacity ?? 18)) / 100;
-  const html =
-    resolvedArt === "custom" && cfg.customArtworkDataUrl
-      ? `<img src="${cfg.customArtworkDataUrl}" alt="" class="max-w-[380px] max-h-[340px] object-contain select-none" />`
-      : buildArtworkSvg(resolvedArt, cfg.primary, sec);
-
-  if (!html || artOpacity <= 0) {
-    if (wm) wm.remove();
-  } else {
-    if (!wm) {
-      wm = document.createElement("div");
-      wm.id = WATERMARK_ID;
-      wm.style.cssText = "position:fixed;right:20px;bottom:16px;pointer-events:none;z-index:20;transition:opacity 0.25s ease;";
-      document.body.appendChild(wm);
-    }
+  const backdropCss = cfg.starlight ? `background-image: radial-gradient(${sec}66 1.5px, transparent 1.5px), radial-gradient(${cfg.primary}48 1px, transparent 1px); background-size: 52px 52px, 29px 29px; animation: td-star-drift 36s linear infinite;` : cfg.hudGrid ? `background-image: radial-gradient(${cfg.primary}30 1px, transparent 1px), linear-gradient(to right, ${cfg.primary}12 1px, transparent 1px), linear-gradient(to bottom, ${cfg.primary}12 1px, transparent 1px); background-size: 24px 24px, 48px 48px, 48px 48px; animation: td-grid-scan 24s linear infinite;` : "";
+  const fontCss = cfg.monoFont ? `--font-sans: 'JetBrains Mono', ui-monospace, monospace; --font-heading: 'JetBrains Mono', ui-monospace, monospace;` : "";
+  const glowCss = glow > 0 ? `main, header, aside nav a[aria-current="page"], [data-slot="card"], .rounded-2xl, .rounded-3xl { box-shadow: 0 0 ${Math.round(18 * glow)}px ${cfg.primary}${Math.round(45 * glow).toString(16).padStart(2, "0")}, inset 0 0 ${Math.round(10 * glow)}px ${sec}${Math.round(25 * glow).toString(16).padStart(2, "0")} !important; }` : "";
+  tag.textContent = `:root, .dark { ${vars.join(" ")} ${fontCss} } body, #root { ${backdropCss} backdrop-filter: blur(${blur}px); } main, header, aside { backdrop-filter: blur(${blur}px) !important; } ${glowCss} @keyframes td-float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-9px); } } @keyframes td-smoke { 0%, 100% { transform: translateY(8px) scale(0.96); opacity: 0.45; } 50% { transform: translateY(-10px) scale(1.04); opacity: 1; } } @keyframes td-pulse { 0%, 100% { opacity: 0.65; transform: scale(0.98); } 50% { opacity: 1; transform: scale(1.04); } } @keyframes td-twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1.3); } } @keyframes td-spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } } @keyframes td-spin-rev { from { transform: rotate(360deg); } to { transform: rotate(0deg); } } @keyframes td-dash { to { stroke-dashoffset: -56; } } @keyframes td-snow { 0%, 100% { transform: translateY(0px); opacity: 0.45; } 50% { transform: translateY(14px); opacity: 1; } } @keyframes td-star-drift { 0% { background-position: 0 0, 14px 18px; } 100% { background-position: 52px 52px, -15px 47px; } } @keyframes td-grid-scan { 0% { background-position: 0 0, 0 0, 0 0; } 100% { background-position: 0 48px, 0 48px, 0 48px; } } .td-anim-float { animation: td-float 3.8s ease-in-out infinite; } .td-anim-smoke { animation: td-smoke 4.2s ease-in-out infinite; } .td-anim-pulse { animation: td-pulse 2.8s ease-in-out infinite; transform-origin: center; } .td-anim-twinkle-1 { animation: td-twinkle 2.4s ease-in-out infinite; } .td-anim-twinkle-2 { animation: td-twinkle 3.3s ease-in-out 1.1s infinite; } .td-anim-spin-slow { animation: td-spin-slow 22s linear infinite; } .td-anim-spin-rev { animation: td-spin-rev 14s linear infinite; } .td-anim-dash { animation: td-dash 3s linear infinite; } .td-anim-snow { animation: td-snow 4s ease-in-out infinite; } ${cfg.rawCss || ""}`;
+  const resolvedArt: ThemeArtworkType = cfg.artwork && cfg.artwork !== "auto" ? cfg.artwork : cfg.starlight ? "castle" : cfg.hudGrid ? "reactor" : "none";
+  const artOpacity = Math.max(0, Math.min(45, cfg.artworkOpacity ?? 24)) / 100;
+  const html = resolvedArt === "custom" && cfg.customArtworkDataUrl ? `<img src="${cfg.customArtworkDataUrl}" alt="" class="max-w-[420px] max-h-[360px] object-contain select-none td-anim-float" />` : buildArtworkSvg(resolvedArt, cfg.primary, sec);
+  if (!html || artOpacity <= 0) { wm?.remove(); } else {
+    if (!wm) { wm = document.createElement("div"); wm.id = WATERMARK_ID; wm.style.cssText = "position:fixed;right:22px;bottom:14px;pointer-events:none;z-index:20;transition:opacity 0.25s ease;"; document.body.appendChild(wm); }
     wm.style.opacity = String(artOpacity);
     wm.innerHTML = html;
   }
 }
-
-export function initCustomTheme(): void {
-  const saved = loadCustomTheme();
-  if (saved) applyCustomTheme(saved);
-}
-
+export function initCustomTheme(): void { const saved = loadCustomTheme(); if (saved) applyCustomTheme(saved); }
