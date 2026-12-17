@@ -3,7 +3,7 @@
 
 /* TeleDrive Privacy Shield for OS Task Switchers / Alt-Tab */
 html.teledrive-privacy-shield #root {
-  filter: blur(28px);
+  /* blur disabled for screenshots & split-screen */
   pointer-events: none;
   transition: filter 0.15s ease-out;
 }

@@ -21,6 +21,7 @@ import {
   Sun,
   Moon,
   ChevronLeft,
+  ArrowUpDown,
 } from "lucide-react";
 import { DriveSidebar } from "./DriveSidebar";
 import { NewActionButton } from "./NewActionButton";
@@ -637,7 +638,6 @@ export default function DriveLayout() {
       dropTarget: string | null;
     }> = [
       { label: t("nav.myDrive"),  icon: HardDrive, path: "/drive/my-drive",  badge: totalCount, dropTarget: "nav:/drive/my-drive" },
-      { label: t("nav.cinema", "TeleFlix TV"), icon: Tv, path: "/drive/cinema", badge: null, dropTarget: null },
       { label: t("nav.recent"),   icon: Clock,      path: "/drive/recent", dropTarget: null, badge: null },
       { label: t("nav.importCloud"), icon: Cloud, path: "/drive/cloud-import", badge: null, dropTarget: null },
       { label: t("nav.starred"),  icon: Star,       path: "/drive/starred",   badge: starredCount, dropTarget: "nav:/drive/starred" },
@@ -656,8 +656,10 @@ export default function DriveLayout() {
     if (isPro) {
       items.push({ label: t("nav.backups"), icon: Shield, path: "/drive/backups", badge: backupCount, dropTarget: null });
     }
+    const activeTransfers = uploadQueue.filter((i) => i.status === "uploading" || i.status === "pending").length;
+    items.push({ label: t("nav.transfers", "Transfers"), icon: ArrowUpDown, path: "/drive/transfers", badge: activeTransfers || null, dropTarget: null });
     return items;
-  }, [archivedCount, starredCount, totalCount, trashCount, backupCount, isPro, t]);
+  }, [archivedCount, starredCount, totalCount, trashCount, backupCount, isPro, uploadQueue, t]);
 
   const mobileNavTabs = useMemo(() => [
     { label: t("nav.myDrive"), icon: HardDrive, path: "/drive/my-drive" },

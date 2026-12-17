@@ -72,16 +72,21 @@ export async function createPublicShareLink(
     canonicalChannelId(file.channelId)
   );
   const toPeer = await client.getInputEntity(outbox.id);
-  const fwd = await client.invoke(
-    new Api.messages.ForwardMessages({
-      fromPeer,
-      id: [file.messageId],
-      randomId: [BigInt(Math.floor(Math.random() * 1e15)) as any],
-      toPeer,
-      dropAuthor: true,
-    })
-  );
-  const updates = (fwd as any)?.updates || [];
+  let fwd: any = null;
+  try {
+    fwd = await client.invoke(
+      new Api.messages.ForwardMessages({
+        fromPeer,
+        id: [file.messageId],
+        randomId: [BigInt(Math.floor(Math.random() * 1e15)) as any],
+        toPeer,
+        dropAuthor: true,
+      })
+    );
+  } catch (e: any) {
+    if (!String(e?.message || "").includes("ID 0")) throw e;
+  }
+  const updates = fwd?.updates || [];
   let msgId = 0;
   for (const u of updates) {
     if (u?.id && typeof u.id === "number") msgId = u.id;

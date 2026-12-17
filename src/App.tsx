@@ -239,9 +239,9 @@ function App() {
               </ProtectedRoute>
             }
           >
-            <Route index element={<Navigate to={detectTvEnvironment().isTv ? "cinema" : "my-drive"} replace />} />
+            <Route index element={<Navigate to="my-drive" replace />} />
             <Route path="my-drive" element={<DriveBrowserPage root />} />
-            <Route path="cinema" element={<CinemaPage />} />
+            <Route path="transfers" element={<TransfersPage />} />
             <Route path="recent" element={<RecentPage />} />
             <Route path="starred" element={<StarredPage />} />
             <Route path="trash" element={<TrashPage />} />
