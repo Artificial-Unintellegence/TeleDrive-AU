@@ -142,7 +142,7 @@ export async function detectAccountIsPremium(): Promise<boolean | null> {
     if (typeof client?.getMe !== "function") {
       return null;
     }
-    const me = await client.getMe();
+    const me = await withTimeout<any>(client.getMe(), 8000, "getMe");
     const isPremium = typeof me?.premium === "boolean" ? me.premium : null;
     cachedPremium = { isPremium, checkedAt: now };
     return isPremium;
@@ -430,7 +430,7 @@ export async function uploadFileToTelegram(
         : bigInt(Math.floor(Math.random() * 1e15));
       const resumeFromPart = canResume ? activeCheckpoint!.completedParts : 0;
 
-      let partConcurrency = segTotalParts > 1 ? DEFAULT_BIG_PART_CONCURRENCY : 1;
+      let partConcurrency = segTotalParts > 1 ? (isBigSeg ? 3 : DEFAULT_BIG_PART_CONCURRENCY) : 1;
       let wireSentBytes = 0;
       let abortedError: any = null;
       const inFlight = new Set<Promise<void>>();

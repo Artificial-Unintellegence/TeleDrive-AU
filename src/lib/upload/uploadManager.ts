@@ -456,7 +456,7 @@ export async function processQueue(): Promise<void> {
 
           // Do not upload plaintext image/video thumbnails when E2EE mode is active.
           const thumbBytes =
-            !shouldEncrypt && !clonedZeroByte && fileSource instanceof File
+            !shouldEncrypt && !clonedZeroByte && fileSource instanceof File && item.size < 250 * 1024 * 1024 && !item.name.toLowerCase().endsWith(".mkv")
               ? await generateUploadThumbnail(fileSource, item.name, mimeType).catch(() => null)
               : null;
 

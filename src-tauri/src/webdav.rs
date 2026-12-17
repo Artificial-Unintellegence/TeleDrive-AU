@@ -204,8 +204,14 @@ pub async fn webdav_mount_drive(app: AppHandle, state: State<'_, WebDavState>, d
     #[cfg(target_os = "linux")]
     let target = {
         let uri = format!("dav://127.0.0.1:{}/", port);
-        let out = std::process::Command::new("gio").args(["mount", &uri]).output().map_err(|e| e.to_string())?;
-        if !out.status.success() { return Err(String::from_utf8_lossy(&out.stderr).to_string()); }
+        let cmd = tokio::process::Command::new("gio").args(["mount", &uri]).stdin(std::process::Stdio::null()).output();
+        if let Ok(Ok(out)) = tokio::time::timeout(std::time::Duration::from_secs(6), cmd).await {
+            if !out.status.success() {
+                let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+                if !err.is_empty() && !err.contains("already mounted") { return Err(err); }
+            }
+        }
+        let _ = std::process::Command::new("xdg-open").arg(&uri).stdin(std::process::Stdio::null()).spawn();
         uri
     };
     #[cfg(target_os = "windows")]

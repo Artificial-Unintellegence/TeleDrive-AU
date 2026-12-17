@@ -2,7 +2,7 @@ import { useState } from "react";
 import { logger } from "@/lib/logger";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, ChevronRight, Smartphone, Eye, HardDrive, Info, Shield, Languages, Lock, SlidersHorizontal, Globe, Cloud } from "lucide-react";
+import { ArrowLeft, ChevronRight, Smartphone, Eye, HardDrive, Info, Shield, Languages, Lock, SlidersHorizontal, Globe, Cloud, Palette } from "lucide-react";
 import { useViewportLayout } from "@/hooks/useIsMobile";
 import { isDesktopStartupSupported } from "@/lib/runtime/desktopStartup";
 import { isProxySupported } from "@/lib/telegram/proxy";
@@ -11,6 +11,7 @@ import TelegramAccountSection from "@/components/settings/TelegramAccountSection
 import GeneralSection from "@/components/settings/GeneralSection";
 import NetworkSection from "@/components/settings/NetworkSection";
 import AppearanceSection from "@/components/settings/AppearanceSection";
+import ThemeSection from "@/components/settings/ThemeSection";
 import LanguageSection from "@/components/settings/LanguageSection";
 import StorageSection from "@/components/settings/StorageSection";
 import BackupSection from "@/components/settings/BackupSection";
@@ -26,6 +27,7 @@ type SectionType =
   | "general"
   | "network"
   | "appearance"
+  | "theme"
   | "language"
   | "storage"
   | "cloudImports"
@@ -87,6 +89,12 @@ export default function SettingsPage() {
       label: t("nav.appearance"),
       icon: Eye,
       component: AppearanceSection,
+    },
+    {
+      id: "theme" as const,
+      label: t("nav.theme", "Theme"),
+      icon: Palette,
+      component: ThemeSection,
     },
     {
       id: "language" as const,

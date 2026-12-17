@@ -44,7 +44,6 @@ import {
   addFilesToUploadQueue,
   ensureDroppedEmptyFolders,
 } from "@/lib/upload/uploadManager";
-import { UploadProgressPanel } from "@/components/upload/UploadProgressPanel";
 import { CommandPaletteDialog } from "./CommandPaletteDialog";
 import { BackupProgressOverlay } from "@/components/backup/BackupProgressOverlay";
 import CloudImportModal from "@/components/drive/CloudImportModal";
@@ -750,9 +749,9 @@ export default function DriveLayout() {
                         <img
                           src="/logo.png"
                           alt={t("logoAlt")}
-                          className="h-8 w-8 object-contain rounded-xl shadow-xs"
+                          className="h-11 w-11 object-contain rounded-xl shadow-sm"
                         />
-                        <span className="text-xl font-bold tracking-tight text-foreground">
+                        <span className="text-2xl font-bold tracking-tight text-foreground">
                           TeleDrive
                         </span>
                       </div>
@@ -823,9 +822,9 @@ export default function DriveLayout() {
               <img
                 src="/logo.png"
                 alt={t("logoAlt")}
-                className="h-8 w-8 object-contain rounded-lg shadow-xs shrink-0 transition-transform duration-200 group-hover:scale-105"
+                className="h-11 w-11 object-contain rounded-xl shadow-sm shrink-0 transition-transform duration-200 group-hover:scale-105"
               />
-              <span className="hidden sm:inline-block text-xl font-semibold tracking-tight text-foreground">
+              <span className="hidden sm:inline-block text-2xl font-bold tracking-tight text-foreground">
                 TeleDrive
               </span>
             </Link>
@@ -1012,7 +1011,6 @@ export default function DriveLayout() {
         onOpenChange={setCommandPaletteOpen}
         onOpenFile={(f) => setPreviewFile(f)}
       />
-      <UploadProgressPanel />
       <BackupProgressOverlay />
 
       {/* Keyboard Shortcuts Dialog */}
