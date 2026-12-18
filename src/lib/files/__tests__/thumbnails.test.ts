@@ -182,6 +182,15 @@ describe("thumbnail eligibility and caching", () => {
         messageId: 4,
         trashed: false,
       })
+    ).toBe(true);
+    expect(
+      isLegacyVideoThumbCandidate({
+        name: "huge_movie.mkv",
+        mime: "video/x-matroska",
+        size: 40 * 1024 * 1024,
+        messageId: 40,
+        trashed: false,
+      })
     ).toBe(false);
     expect(
       isPdfThumbCandidate({
