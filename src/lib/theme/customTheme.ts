@@ -12,6 +12,7 @@ export interface CustomThemeConfig {
 const STORAGE_KEY = "teledrive_custom_theme_v2";
 const STYLE_TAG_ID = "teledrive-custom-theme-vars";
 const WATERMARK_ID = "teledrive-theme-watermark";
+const BACKDROP_ID = "teledrive-theme-backdrop";
 const SWEEP_ID = "teledrive-pack-transition";
 
 export const THEME_PRESETS: CustomThemeConfig[] = [
@@ -49,7 +50,7 @@ const ARTWORK_PATHS: Record<string, string> = {
 function buildArtworkHtml(kind: ThemeArtworkType, customUrl?: string): string {
   const src = kind === "custom" ? customUrl : ARTWORK_PATHS[kind];
   if (!src) return "";
-  return `<div class="relative w-[480px] max-w-[48vw] max-h-[420px] td-anim-float td-theme-blend"><img src="${src}" alt="" class="w-full h-full max-h-[420px] object-contain select-none block" /></div>`;
+  return `<div class="relative w-[400px] h-[400px] max-w-[42vw] max-h-[42vw] aspect-square rounded-full overflow-hidden td-anim-float td-theme-blend"><img src="${src}" alt="" class="w-full h-full object-cover scale-105 select-none block" /></div>`;
 }
 
 function triggerSweep(primary: string, secondary: string): void {
@@ -69,12 +70,13 @@ export function loadCustomTheme(): CustomThemeConfig | null {
 export function applyCustomTheme(cfg: CustomThemeConfig | null, animate = true): void {
   let tag = document.getElementById(STYLE_TAG_ID) as HTMLStyleElement | null;
   let wm = document.getElementById(WATERMARK_ID) as HTMLDivElement | null;
+  let bd = document.getElementById(BACKDROP_ID) as HTMLDivElement | null;
   const packId = resolveThemePackId(cfg);
 
   if (!cfg || packId === "default") {
     localStorage.removeItem(STORAGE_KEY);
     document.documentElement.removeAttribute("data-td-pack");
-    tag?.remove(); wm?.remove();
+    tag?.remove(); wm?.remove(); bd?.remove();
     window.dispatchEvent(new CustomEvent("teledrive-theme-changed", { detail: { packId: "default" } }));
     return;
   }
@@ -119,8 +121,14 @@ export function applyCustomTheme(cfg: CustomThemeConfig | null, animate = true):
     ? `main,header,[data-slot="card"],.rounded-2xl,.rounded-3xl{box-shadow:0 0 ${Math.round(20 * glow)}px ${cfg.primary}${Math.round(48 * glow).toString(16).padStart(2, "0")},inset 0 0 ${Math.round(10 * glow)}px ${sec}${Math.round(28 * glow).toString(16).padStart(2, "0")}!important;}`
     : "";
 
-  tag.textContent = `:root,.dark{${vars.join(" ")}${fontCss}} body,#root{${backdropCss}backdrop-filter:blur(${blur}px);transition:background-color .45s ease,color .35s ease;} main,header,aside,[data-folder-id],[class*="contain-intrinsic-size"]{backdrop-filter:blur(${blur}px)!important;transition:all .35s cubic-bezier(.16,1,.3,1)!important;} ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,${cfg.primary}99,${sec}99)!important;} ::selection{background:${cfg.primary}55!important;color:${cfg.foreground}!important;} ${shellCss} ${glowCss} .td-theme-blend{mix-blend-mode:lighten;-webkit-mask-image:radial-gradient(ellipse 92% 92% at 50% 50%,rgba(0,0,0,1) 68%,rgba(0,0,0,0) 100%);mask-image:radial-gradient(ellipse 92% 92% at 50% 50%,rgba(0,0,0,1) 68%,rgba(0,0,0,0) 100%);} .dark [class*="bg-[#000000]"],.dark [class*="bg-[#0a0a0a]"]{background-color:var(--background)!important;} .dark [class*="bg-[#0c0d0f]"],.dark [class*="bg-[#111214]"]{background-color:color-mix(in srgb,var(--surface) 88%,transparent)!important;} .dark [class*="bg-[#060709]"],.dark [class*="bg-[#141414]"],.dark [class*="bg-[#161719]"]{background-color:color-mix(in srgb,var(--card) 82%,transparent)!important;} @keyframes td-float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.015)}} @keyframes td-star-drift{0%{background-position:0 0,14px 18px,0 0}100%{background-position:52px 52px,-15px 47px,0 0}} @keyframes td-grid-scan{0%{background-position:0 0,0 0,0 0,0 0}100%{background-position:0 48px,0 48px,0 48px,0 0}} @keyframes td-pack-morph-sweep{0%{opacity:0;transform:scale(.96)}35%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.03)}} .td-anim-float{animation:td-float 4.6s ease-in-out infinite;} ${cfg.rawCss || ""}`;
+  tag.textContent = `:root,.dark{${vars.join(" ")}${fontCss}} html,body,#root{background-color:${cfg.background || "#050a18"}!important;background-image:radial-gradient(ellipse 95% 80% at 80% 15%,${cfg.primary}33 0%,transparent 60%),radial-gradient(ellipse 80% 70% at 15% 85%,${sec}26 0%,transparent 60%)!important;color:${cfg.foreground || "#f8fafc"}!important;} #root>div{background:transparent!important;} main,header,aside,[data-folder-id],[class*="contain-intrinsic-size"]{backdrop-filter:blur(${blur}px)!important;transition:all .35s cubic-bezier(.16,1,.3,1)!important;} ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,${cfg.primary}99,${sec}99)!important;} ::selection{background:${cfg.primary}55!important;color:${cfg.foreground}!important;} ${shellCss} ${glowCss} .td-theme-blend{mix-blend-mode:lighten;-webkit-mask-image:radial-gradient(circle at 50% 50%,rgba(0,0,0,1) 36%,rgba(0,0,0,0.65) 54%,rgba(0,0,0,0) 71%);mask-image:radial-gradient(circle at 50% 50%,rgba(0,0,0,1) 36%,rgba(0,0,0,0.65) 54%,rgba(0,0,0,0) 71%);} .dark [class*="bg-[#000000]"],.dark [class*="bg-[#0a0a0a]"]{background-color:var(--background)!important;} .dark [class*="bg-[#0c0d0f]"],.dark [class*="bg-[#111214]"]{background-color:color-mix(in srgb,var(--surface) 88%,transparent)!important;} .dark [class*="bg-[#060709]"],.dark [class*="bg-[#141414]"],.dark [class*="bg-[#161719]"]{background-color:color-mix(in srgb,var(--card) 82%,transparent)!important;} @keyframes td-float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.015)}} @keyframes td-star-drift{0%{background-position:0 0,14px 18px,0 0}100%{background-position:52px 52px,-15px 47px,0 0}} @keyframes td-grid-scan{0%{background-position:0 0,0 0,0 0,0 0}100%{background-position:0 48px,0 48px,0 48px,0 0}} @keyframes td-pack-morph-sweep{0%{opacity:0;transform:scale(.96)}35%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.03)}} .td-anim-float{animation:td-float 4.6s ease-in-out infinite;} ${cfg.rawCss || ""}`;
 
+  if (!bd) {
+    bd = document.createElement("div");
+    bd.id = BACKDROP_ID;
+    document.body.prepend(bd);
+  }
+  bd.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:0;${backdropCss}`;
   const resolvedArt: ThemeArtworkType = cfg.artwork && cfg.artwork !== "auto" ? cfg.artwork : cfg.starlight ? "castle" : cfg.hudGrid ? "reactor" : "none";
   const artOpacity = Math.max(0, Math.min(50, cfg.artworkOpacity ?? 30)) / 100;
   const html = buildArtworkHtml(resolvedArt, cfg.customArtworkDataUrl);
