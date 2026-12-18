@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { FolderIcon } from "./FolderIcon";
 import { cn } from "@/lib/utils";
+import { getActiveThemePack, type ThemePackId } from "@/lib/theme/customTheme";
 import { getFileIconType } from "@/lib/files/fileUtils";
 
 interface FileIconProps {
@@ -28,6 +29,10 @@ export const FileIcon = React.memo(function FileIcon({
   className,
   bare = false,
 }: FileIconProps) {
+  const [pack, setPack] = React.useState<ThemePackId>(() => getActiveThemePack());
+  React.useEffect(() => { const fn = () => setPack(getActiveThemePack()); window.addEventListener("teledrive-theme-changed", fn); return () => window.removeEventListener("teledrive-theme-changed", fn); }, []);
+  const isMarvel = pack.startsWith("marvel-");
+  const isDisney = pack.startsWith("disney-");
   const sizeClasses = {
     sm: "h-4.5 w-4.5",
     md: "h-8 w-8",
@@ -139,7 +144,7 @@ export const FileIcon = React.memo(function FileIcon({
   return (
     <div
       className={cn(
-        "flex items-center justify-center rounded-xl transition-all duration-200 shrink-0",
+        "flex items-center justify-center transition-all duration-200 shrink-0", isMarvel ? "rounded-md border border-[var(--td-pack-primary)]/50" : isDisney ? "rounded-2xl border border-[var(--td-pack-secondary)]/50" : "rounded-xl",
         size === "lg" ? "p-3" : "p-2",
         bgColor,
         textColor,

@@ -12,7 +12,7 @@ import type { TeleFile } from "../types";
 
 export const THUMB_MAX_DIMENSION = 320;
 export const LEGACY_IMAGE_THUMB_MAX_BYTES = 5 * 1024 * 1024;
-export const LEGACY_VIDEO_THUMB_MAX_BYTES = 12 * 1024 * 1024;
+export const LEGACY_VIDEO_THUMB_MAX_BYTES = 35 * 1024 * 1024;
 export const PDF_THUMB_MAX_BYTES = 8 * 1024 * 1024;
 export const UPLOAD_THUMB_MAX_BYTES = 40 * 1024 * 1024;
 
@@ -105,7 +105,7 @@ export function isLegacyVideoThumbCandidate(
   if (!isThumbnailEligible(file)) return false;
   if (file.size <= 0 || file.size > LEGACY_VIDEO_THUMB_MAX_BYTES) return false;
   const ext = getFileExtension(file.name);
-  if (BROWSER_THUMB_VIDEO_EXTS.has(ext)) return true;
+  if (((BROWSER_THUMB_VIDEO_EXTS.has(ext) || VIDEO_EXTS.has(ext)) || VIDEO_EXTS.has(ext))) return true;
   const mime = (file.mime || "").toLowerCase();
   return (
     mime === "video/mp4" ||
@@ -273,7 +273,25 @@ async function renderImageBlobToThumbBytes(blob: Blob): Promise<Uint8Array | nul
   }
 }
 
-async function renderVideoFileToThumbBytes(file: Blob): Promise<Uint8Array | null> {
+async function renderVideoViaFfmpeg(file: Blob, ext: string): Promise<Uint8Array | null> {
+  if (!isTauriRuntime() || file.size <= 0 || file.size > UPLOAD_THUMB_MAX_BYTES) return null;
+  try {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    const res = await invoke<number[]>("extract_video_thumbnail_ffmpeg", {
+      videoBytes: Array.from(buf),
+      ext: ext || "mkv",
+    });
+    if (Array.isArray(res) && res.length > 0) {
+      const out = new Uint8Array(res);
+      return isValidRasterImageBytes(out) ? out : null;
+    }
+  } catch {
+    // ffmpeg unavailable or unsupported stream
+  }
+  return null;
+}
+
+async function renderVideoFileToThumbBytes(file: Blob, ext = "mp4"): Promise<Uint8Array | null> {
   if (typeof document === "undefined") return null;
   const url = URL.createObjectURL(file);
   const video = document.createElement("video");
@@ -332,7 +350,7 @@ async function renderVideoFileToThumbBytes(file: Blob): Promise<Uint8Array | nul
     ctx.drawImage(video, 0, 0, width, height);
     return await canvasToJpegBytes(canvas);
   } catch {
-    return null;
+    return await renderVideoViaFfmpeg(file, ext);
   } finally {
     video.removeAttribute("src");
     video.load();
@@ -366,12 +384,14 @@ export async function generateUploadThumbnail(
   }
 
   if (
-    BROWSER_THUMB_VIDEO_EXTS.has(ext) ||
-    mimeLower === "video/mp4" ||
-    mimeLower === "video/webm" ||
-    mimeLower === "video/quicktime"
+    ((BROWSER_THUMB_VIDEO_EXTS.has(ext) || VIDEO_EXTS.has(ext)) || VIDEO_EXTS.has(ext)) ||
+    VIDEO_EXTS.has(ext) ||
+    mimeLower.startsWith("video/")
   ) {
-    return renderVideoFileToThumbBytes(file);
+    if (((BROWSER_THUMB_VIDEO_EXTS.has(ext) || VIDEO_EXTS.has(ext)) || VIDEO_EXTS.has(ext)) || mimeLower === "video/mp4" || mimeLower === "video/webm" || mimeLower === "video/quicktime") {
+      return renderVideoFileToThumbBytes(file, ext);
+    }
+    return renderVideoViaFfmpeg(file, ext);
   }
 
   return null;
@@ -730,9 +750,10 @@ export function requestFileThumbnails(
                             : "video/mp4";
                     const copy = new Uint8Array(bytes.length);
                     copy.set(bytes);
-                    thumbBytes = await renderVideoFileToThumbBytes(
-                      new Blob([copy.buffer], { type: inferredVideoMime })
-                    );
+                    const videoBlob = new Blob([copy.buffer], { type: inferredVideoMime });
+                    thumbBytes = ((BROWSER_THUMB_VIDEO_EXTS.has(ext) || VIDEO_EXTS.has(ext)) || VIDEO_EXTS.has(ext))
+                      ? await renderVideoFileToThumbBytes(videoBlob, ext)
+                      : await renderVideoViaFfmpeg(videoBlob, ext);
                   } else if (canPdf) {
                     thumbBytes = await renderPdfBytesToThumbBytes(bytes);
                   }

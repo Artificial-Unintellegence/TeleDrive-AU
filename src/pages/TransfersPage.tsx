@@ -107,10 +107,10 @@ export default function TransfersPage() {
                 </span>
               )}
             </div>
-            <p className="text-xs font-mono text-[#0b57d0] dark:text-sky-400 flex items-center gap-1.5">
+            <div className="text-xs font-mono tabular-nums text-[#0b57d0] dark:text-sky-400 flex flex-wrap items-center gap-x-2 gap-y-1 min-h-[1.25rem]">
               <Radio className={`h-3.5 w-3.5 ${totalActive > 0 ? "animate-pulse" : "opacity-50"}`} />
-              {isConnecting ? "Connecting DC... · 512 KiB MTProto" : `${fmtBytes(totalSpeed)}/s · 512 KiB MTProto`}
-            </p>
+              <span className="inline-block min-w-[11.5rem] whitespace-nowrap">{isConnecting ? "Connecting DC..." : `${fmtBytes(totalSpeed)}/s`}</span><span className="opacity-60">·</span><span className="whitespace-nowrap">512 KiB MTProto</span>
+            </div>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -160,7 +160,7 @@ export default function TransfersPage() {
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-semibold truncate text-[#1f1f1f] dark:text-[#e3e3e3]">{item.name}</p>
-                        <p className="text-[11px] font-mono text-[#747775] dark:text-[#8e918f] flex flex-wrap items-center gap-x-1.5">
+                        <p className="text-[11px] font-mono tabular-nums text-[#747775] dark:text-[#8e918f] flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                           <span>{fmtBytes(doneBytes)} / {fmtBytes(item.size || 0)}</span>
                           {item.status === "uploading" && (
                             <>
@@ -223,7 +223,7 @@ export default function TransfersPage() {
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-semibold truncate text-[#1f1f1f] dark:text-[#e3e3e3]">{d.name}</p>
-                        <p className="text-[11px] font-mono text-[#747775] dark:text-[#8e918f] flex flex-wrap items-center gap-x-1.5">
+                        <p className="text-[11px] font-mono tabular-nums text-[#747775] dark:text-[#8e918f] flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                           <span>{fmtBytes(doneBytes)} / {fmtBytes(d.size || 0)}</span>
                           {d.status === "downloading" && (
                             <>

@@ -1686,6 +1686,58 @@ fn setup_desktop_shell(app: &tauri::App) -> tauri::Result<()> {
     Ok(())
 }
 
+#[tauri::command]
+async fn extract_video_thumbnail_ffmpeg(video_bytes: Vec<u8>, ext: String) -> Result<Vec<u8>, String> {
+    use std::process::Command;
+    let safe_ext: String = ext.chars().filter(|c| c.is_ascii_alphanumeric()).take(8).collect();
+    let suffix = if safe_ext.is_empty() { "mkv".to_string() } else { safe_ext };
+    let nonce = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let tmp_dir = std::env::temp_dir();
+    let in_path = tmp_dir.join(format!("td_vid_{}_{}.{}", std::process::id(), nonce, suffix));
+    let out_path = tmp_dir.join(format!("td_thumb_{}_{}.jpg", std::process::id(), nonce));
+
+    std::fs::write(&in_path, &video_bytes).map_err(|e| format!("write temp video failed: {}", e))?;
+
+    let run_ffmpeg = |seek: &str| -> bool {
+        Command::new("ffmpeg")
+            .args([
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-ss",
+                seek,
+                "-i",
+                in_path.to_str().unwrap_or_default(),
+                "-vframes",
+                "1",
+                "-vf",
+                "scale='min(320,iw)':'min(320,ih)':force_original_aspect_ratio=decrease",
+                "-q:v",
+                "4",
+                out_path.to_str().unwrap_or_default(),
+            ])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false)
+    };
+
+    let ok = run_ffmpeg("00:00:02") || run_ffmpeg("00:00:00");
+    let _ = std::fs::remove_file(&in_path);
+
+    if !ok {
+        let _ = std::fs::remove_file(&out_path);
+        return Err("ffmpeg thumbnail extraction failed".into());
+    }
+
+    let jpg = std::fs::read(&out_path).map_err(|e| format!("read thumb failed: {}", e));
+    let _ = std::fs::remove_file(&out_path);
+    jpg
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[cfg(target_os = "linux")]
@@ -1745,7 +1797,9 @@ pub fn run() {
     builder
         .manage(proxy::ProxySocketState::default())
         .manage(webdav::WebDavState::default())
+        
         .invoke_handler(tauri::generate_handler![
+            extract_video_thumbnail_ffmpeg,
             webdav::webdav_sync_catalog,
             webdav::webdav_provide_file,
             webdav::webdav_status,
