@@ -14,6 +14,7 @@ const STYLE_TAG_ID = "teledrive-custom-theme-vars";
 const WATERMARK_ID = "teledrive-theme-watermark";
 const BACKDROP_ID = "teledrive-theme-backdrop";
 const SWEEP_ID = "teledrive-pack-transition";
+const AURA_ID = "teledrive-theme-aura";
 
 export const THEME_PRESETS: CustomThemeConfig[] = [
   { name: "Aero Prism (Default)", packId: "default", primary: "#0b57d0", secondary: "#38bdf8", background: "", surface: "", card: "", foreground: "", border: "", radius: "0.75rem", glowIntensity: 0, glassBlur: 8, hudGrid: false, starlight: false, monoFont: false, artwork: "none", artworkOpacity: 24 },
@@ -71,18 +72,49 @@ export function applyCustomTheme(cfg: CustomThemeConfig | null, animate = true):
   let tag = document.getElementById(STYLE_TAG_ID) as HTMLStyleElement | null;
   let wm = document.getElementById(WATERMARK_ID) as HTMLDivElement | null;
   let bd = document.getElementById(BACKDROP_ID) as HTMLDivElement | null;
+  let aura = document.getElementById(AURA_ID) as HTMLDivElement | null;
   const packId = resolveThemePackId(cfg);
 
   if (!cfg || packId === "default") {
     localStorage.removeItem(STORAGE_KEY);
-    document.documentElement.removeAttribute("data-td-pack");
-    tag?.remove(); wm?.remove(); bd?.remove();
+    document.documentElement.removeAttribute("data-td-pack"); document.documentElement.removeAttribute("style");
+    tag?.remove(); wm?.remove(); bd?.remove(); aura?.remove();
     window.dispatchEvent(new CustomEvent("teledrive-theme-changed", { detail: { packId: "default" } }));
     return;
   }
 
   localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...cfg, packId }));
-  document.documentElement.setAttribute("data-td-pack", packId);
+  const rootEl = document.documentElement;
+  rootEl.setAttribute("data-td-pack", packId);
+  rootEl.style.setProperty("--primary", cfg.primary);
+  rootEl.style.setProperty("--color-primary", cfg.primary);
+  rootEl.style.setProperty("--color-brand-500", cfg.primary);
+  rootEl.style.setProperty("--ring", cfg.primary);
+  rootEl.style.setProperty("--color-ring", cfg.primary);
+  if (cfg.background) {
+    rootEl.style.setProperty("--background", cfg.background);
+    rootEl.style.setProperty("--color-background", cfg.background);
+    rootEl.style.setProperty("--sidebar", cfg.background);
+    rootEl.style.setProperty("--color-sidebar", cfg.background);
+  }
+  if (cfg.surface) {
+    rootEl.style.setProperty("--surface", cfg.surface);
+    rootEl.style.setProperty("--color-surface", cfg.surface);
+  }
+  if (cfg.card) {
+    rootEl.style.setProperty("--card", cfg.card);
+    rootEl.style.setProperty("--color-card", cfg.card);
+    rootEl.style.setProperty("--popover", cfg.card);
+    rootEl.style.setProperty("--color-popover", cfg.card);
+  }
+  if (cfg.foreground) {
+    rootEl.style.setProperty("--foreground", cfg.foreground);
+    rootEl.style.setProperty("--color-foreground", cfg.foreground);
+  }
+  if (cfg.border) {
+    rootEl.style.setProperty("--border", cfg.border);
+    rootEl.style.setProperty("--color-border", cfg.border);
+  }
   if (animate) triggerSweep(cfg.primary, cfg.secondary || cfg.primary);
 
   if (!tag) { tag = document.createElement("style"); tag.id = STYLE_TAG_ID; document.head.appendChild(tag); }
@@ -118,7 +150,7 @@ export function applyCustomTheme(cfg: CustomThemeConfig | null, animate = true):
     ? `main,header,[data-slot="card"],.rounded-2xl,.rounded-3xl{box-shadow:0 0 ${Math.round(20 * glow)}px ${cfg.primary}${Math.round(48 * glow).toString(16).padStart(2, "0")},inset 0 0 ${Math.round(10 * glow)}px ${sec}${Math.round(28 * glow).toString(16).padStart(2, "0")}!important;}`
     : "";
 
-  tag.textContent = `html,html.dark,:root,.dark{${vars.join(" ")}${fontCss}} html,body,#root{background-color:${cfg.background || "#0a2240"}!important;background-image:radial-gradient(ellipse 100% 90% at 85% 15%,${cfg.primary}55 0%,transparent 65%),radial-gradient(ellipse 90% 80% at 10% 85%,${sec}40 0%,transparent 65%)!important;color:${cfg.foreground || "#f8fafc"}!important;} #root>div{background:transparent!important;} main,header,aside,[data-folder-id],[class*="contain-intrinsic-size"]{backdrop-filter:blur(${blur}px)!important;transition:all .35s cubic-bezier(.16,1,.3,1)!important;} ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,${cfg.primary}99,${sec}99)!important;} ::selection{background:${cfg.primary}55!important;color:${cfg.foreground}!important;} ${shellCss} ${glowCss} .td-theme-blend{mix-blend-mode:lighten;-webkit-mask-image:radial-gradient(circle at 50% 50%,rgba(0,0,0,1) 36%,rgba(0,0,0,0.65) 54%,rgba(0,0,0,0) 71%);mask-image:radial-gradient(circle at 50% 50%,rgba(0,0,0,1) 36%,rgba(0,0,0,0.65) 54%,rgba(0,0,0,0) 71%);} .dark [class*="bg-[#000000]"],.dark [class*="bg-[#0a0a0a]"]{background-color:var(--background)!important;} .dark [class*="bg-[#0c0d0f]"],.dark [class*="bg-[#111214]"]{background-color:color-mix(in srgb,var(--surface) 88%,transparent)!important;} .dark [class*="bg-[#060709]"],.dark [class*="bg-[#141414]"],.dark [class*="bg-[#161719]"]{background-color:color-mix(in srgb,var(--card) 82%,transparent)!important;} @keyframes td-float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.015)}} @keyframes td-star-drift{0%{background-position:0 0,14px 18px,0 0}100%{background-position:52px 52px,-15px 47px,0 0}} @keyframes td-grid-scan{0%{background-position:0 0,0 0,0 0,0 0}100%{background-position:0 48px,0 48px,0 48px,0 0}} @keyframes td-pack-morph-sweep{0%{opacity:0;transform:scale(.96)}35%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.03)}} .td-anim-float{animation:td-float 4.6s ease-in-out infinite;} ${cfg.rawCss || ""}`;
+  tag.textContent = `html,html.dark,:root,.dark{${vars.join(" ")}${fontCss}} html,body,#root{background-color:${cfg.background || "#0a2240"}!important;background-image:radial-gradient(ellipse 100% 90% at 85% 15%,${cfg.primary}55 0%,transparent 65%),radial-gradient(ellipse 90% 80% at 10% 85%,${sec}40 0%,transparent 65%)!important;color:${cfg.foreground || "#f8fafc"}!important;} #root>div{background:transparent!important;} main,header,aside,[data-folder-id],[class*="contain-intrinsic-size"]{backdrop-filter:blur(${blur}px)!important;transition:all .35s cubic-bezier(.16,1,.3,1)!important;} ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,${cfg.primary}99,${sec}99)!important;} ::selection{background:${cfg.primary}55!important;color:${cfg.foreground}!important;} ${shellCss} ${glowCss} .td-theme-blend{mix-blend-mode:lighten;-webkit-mask-image:radial-gradient(circle at 50% 50%,rgba(0,0,0,1) 36%,rgba(0,0,0,0.65) 54%,rgba(0,0,0,0) 71%);mask-image:radial-gradient(circle at 50% 50%,rgba(0,0,0,1) 36%,rgba(0,0,0,0.65) 54%,rgba(0,0,0,0) 71%);} html.dark .bg-background,html.dark [class*="bg-[#000000]"],html.dark [class*="bg-[#0a0a0a]"]{background-color:var(--background)!important;} html.dark .bg-surface,html.dark [class*="bg-[#0c0d0f]"],html.dark [class*="bg-[#111214]"]{background-color:color-mix(in srgb,var(--surface) 74%,transparent)!important;backdrop-filter:blur(18px)!important;} html.dark .bg-card,html.dark [class*="bg-[#060709]"],html.dark [class*="bg-[#141414]"],html.dark [class*="bg-[#161719]"]{background-color:color-mix(in srgb,var(--card) 68%,transparent)!important;backdrop-filter:blur(16px)!important;} main,header,aside{position:relative;z-index:2;} @keyframes td-aura-breathe{0%{opacity:.85;transform:scale(1)}100%{opacity:1;transform:scale(1.06)}} @keyframes td-float{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.015)}} @keyframes td-star-drift{0%{background-position:0 0,14px 18px,0 0}100%{background-position:52px 52px,-15px 47px,0 0}} @keyframes td-grid-scan{0%{background-position:0 0,0 0,0 0,0 0}100%{background-position:0 48px,0 48px,0 48px,0 0}} @keyframes td-pack-morph-sweep{0%{opacity:0;transform:scale(.96)}35%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.03)}} .td-anim-float{animation:td-float 4.6s ease-in-out infinite;} ${cfg.rawCss || ""}`;
 
   if (!bd) {
     bd = document.createElement("div");
@@ -126,6 +158,12 @@ export function applyCustomTheme(cfg: CustomThemeConfig | null, animate = true):
     document.body.prepend(bd);
   }
   bd.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:0;${backdropCss}`;
+  if (!aura) {
+    aura = document.createElement("div");
+    aura.id = AURA_ID;
+    document.body.prepend(aura);
+  }
+  aura.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(circle at 78% 24%,${cfg.primary}4d 0%,${sec}26 34%,transparent 66%),radial-gradient(circle at 18% 82%,${sec}38 0%,${cfg.primary}1a 38%,transparent 68%);animation:td-aura-breathe 8s ease-in-out infinite alternate;`;
   const resolvedArt: ThemeArtworkType = cfg.artwork && cfg.artwork !== "auto" ? cfg.artwork : cfg.starlight ? "castle" : cfg.hudGrid ? "reactor" : "none";
   const artOpacity = Math.max(0, Math.min(50, cfg.artworkOpacity ?? 30)) / 100;
   const html = buildArtworkHtml(resolvedArt, cfg.customArtworkDataUrl);
