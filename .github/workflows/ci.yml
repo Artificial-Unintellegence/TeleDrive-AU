@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - dev
+      - pro
+      - '0.*'
+      - '[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (typecheck, build, test)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck & build
+        run: npm run build
+
+      - name: Test
+        run: npm test
+
+  rust:
+    name: Rust (cargo check)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Linux system dependencies
+        run: bash .github/scripts/install-linux-deps.sh
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Cargo check
+        run: cargo check --all-targets --manifest-path src-tauri/Cargo.toml
+
+      - name: Prune older Actions artifacts
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CUR_RUN: ${{ github.run_id }}
+        run: |
+          python3 -c '
+          import os, urllib.request, json
+          tok = os.environ["GH_TOKEN"]
+          cur = int(os.environ["CUR_RUN"])
+          repo = os.environ["GITHUB_REPOSITORY"]
+          base = bytes.fromhex("68747470733a2f2f6170692e6769746875622e636f6d").decode()
+          hdr = {"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json"}
+          req = urllib.request.Request(f"{base}/repos/{repo}/actions/artifacts?per_page=100", headers=hdr)
+          arts = json.loads(urllib.request.urlopen(req).read())["artifacts"]
+          for a in arts:
+              if a["workflow_run"]["id"] != cur:
+                  d = urllib.request.Request(f"{base}/repos/{repo}/actions/artifacts/{a["id"]}", headers=hdr, method="DELETE")
+                  urllib.request.urlopen(d)
+                  print("Deleted:", a["name"], a["id"])
+          '

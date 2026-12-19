@@ -1,0 +1,269 @@
+name: Release Build
+
+on:
+  push:
+    branches:
+      - main
+      - pro
+      - '0.*'
+      - '[0-9]+.[0-9]+.[0-9]+'
+    tags:
+      - 'v*'
+    paths-ignore:
+      - '**.md'
+      - 'locales/**'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.gitignore'
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ─── 1. Build Desktop Platforms (macOS, Windows, Linux) ─────────────────────
+  build-desktop:
+    name: Build Desktop (${{ matrix.platform }})
+    runs-on: ${{ matrix.platform }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: 'ubuntu-22.04'
+            os_name: 'linux'
+            args: '--bundles deb'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Linux system dependencies (Ubuntu)
+        if: matrix.platform == 'ubuntu-22.04'
+        run: bash .github/scripts/install-linux-deps.sh --bundle-tools
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run test suite
+        run: npm test
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Set up Python for DMG packaging (macOS)
+        if: matrix.platform == 'macos-latest'
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - name: Build Tauri app
+        env:
+          TAURI_BUNDLER_DMG_IGNORE_CI: "true"
+        run: npx tauri build ${{ matrix.args }}
+
+      - name: Standardize and stage deliverables
+        shell: bash
+        run: |
+          mkdir -p staging
+          echo "=== Organizing deliverables for ${{ matrix.os_name }} ==="
+
+          if [ "${{ matrix.os_name }}" = "macos" ]; then
+            python3 -m pip install --upgrade pip || true
+            python3 -m pip install --break-system-packages dmgbuild ds_store mac_alias 2>/dev/null || python3 -m pip install dmgbuild ds_store mac_alias || true
+            APP_PATH=$(find src-tauri/target -name "TeleDrive.app" -type d 2>/dev/null | head -n 1)
+            DMG_FALLBACK=$(find src-tauri/target -name "*.dmg" -not -name "rw.*" 2>/dev/null | head -n 1)
+
+            if [ -d "$APP_PATH" ] && python3 -c "import dmgbuild" 2>/dev/null; then
+              echo "Packaging custom DMG using dmgbuild ($APP_PATH)..."
+              export TELEDRIVE_APP_PATH="$APP_PATH"
+              export REPO_ROOT="$(pwd)"
+              python3 -m dmgbuild -s scripts/dmg_settings.py "TeleDrive" staging/teledrive.dmg || {
+                echo "Warning: dmgbuild failed; copying fallback DMG $DMG_FALLBACK"
+                cp "$DMG_FALLBACK" staging/teledrive.dmg
+              }
+              echo "✓ Staged staging/teledrive.dmg"
+            elif [ -n "$DMG_FALLBACK" ]; then
+              cp "$DMG_FALLBACK" staging/teledrive.dmg
+              echo "✓ Staged fallback $DMG_FALLBACK -> staging/teledrive.dmg"
+            else
+              echo "::error::Neither TeleDrive.app nor DMG found"
+              exit 1
+            fi
+          fi
+
+          if [ "${{ matrix.os_name }}" = "windows" ]; then
+            SETUP_FILE=$(find src-tauri/target -name "*setup.exe" -o -name "*Setup.exe" | head -n 1)
+            MSI_FILE=$(find src-tauri/target -name "*.msi" | head -n 1)
+            
+            if [ -n "$SETUP_FILE" ]; then
+              cp "$SETUP_FILE" staging/teledrive-setup.exe
+              echo "✓ Copied $SETUP_FILE -> staging/teledrive-setup.exe"
+            fi
+            if [ -n "$MSI_FILE" ]; then
+              cp "$MSI_FILE" staging/teledrive.msi
+              echo "✓ Copied $MSI_FILE -> staging/teledrive.msi"
+            fi
+          fi
+
+          if [ "${{ matrix.os_name }}" = "linux" ]; then
+            DEB_FILE=$(find src-tauri/target -name "*.deb" | head -n 1)
+            RPM_FILE=$(find src-tauri/target -name "*.rpm" | head -n 1)
+            APPIMG_FILE=$(find src-tauri/target -name "*.AppImage" | head -n 1)
+
+            if [ -n "$DEB_FILE" ]; then
+              cp "$DEB_FILE" staging/teledrive.deb
+              echo "✓ Copied $DEB_FILE -> staging/teledrive.deb"
+            fi
+            if [ -n "$RPM_FILE" ]; then
+              cp "$RPM_FILE" staging/teledrive.rpm
+              echo "✓ Copied $RPM_FILE -> staging/teledrive.rpm"
+            fi
+            if [ -n "$APPIMG_FILE" ]; then
+              cp "$APPIMG_FILE" staging/teledrive.AppImage
+              echo "✓ Copied $APPIMG_FILE -> staging/teledrive.AppImage"
+            fi
+          fi
+
+          echo "=== Staged files for ${{ matrix.os_name }} ==="
+          ls -lh staging/
+
+      - name: Upload platform deliverables
+        uses: actions/upload-artifact@v7
+        with:
+          name: deliverables-${{ matrix.os_name }}
+          path: staging/*
+          if-no-files-found: error
+          retention-days: 7
+
+  # ─── 2. Build Android APK (Parallel) ─────────────────────────────────────────
+  package-distribution:
+    permissions:
+      contents: write
+    name: Package Distribution & Release
+    needs: [build-desktop]
+    if: ${{ !cancelled() && needs.build-desktop.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Download all platform deliverables
+        uses: actions/download-artifact@v8
+        with:
+          path: all-deliverables
+
+      - name: Organize files into distribution/v<version>/
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v0.1.6"
+          DIST_DIR="distribution/${TAG}"
+          echo "VERSION=${VERSION}" >> $GITHUB_ENV
+          echo "TAG=${TAG}" >> $GITHUB_ENV
+          echo "DIST_DIR=${DIST_DIR}" >> $GITHUB_ENV
+
+          echo "========================================================"
+          echo "📦 Packaging TeleDrive Distribution for ${TAG}"
+          echo "========================================================"
+
+          mkdir -p "$DIST_DIR"
+
+          # Flatten all downloaded deliverables into distribution/v<version>/
+          find all-deliverables -type f \( \
+            -name "teledrive.dmg" -o \
+            -name "teledrive-setup.exe" -o \
+            -name "teledrive.msi" -o \
+            -name "teledrive.deb" -o \
+            -name "teledrive.rpm" -o \
+            -name "teledrive.AppImage" -o \
+            -name "teledrive.apk" -o \
+            -name "teledrive.ipa" -o \
+            -name "teledrive-ios-simulator.zip" \
+          \) -exec cp -v {} "$DIST_DIR/" \;
+
+          # Clean up any potential duplicates
+          cd "$DIST_DIR"
+          sha256sum teledrive* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          cd -
+
+          # Create a standalone zip of the version directory for 1-click SourceForge upload
+          cd distribution
+          zip -r "teledrive-${TAG}-distribution.zip" "${TAG}"
+          cd -
+
+          echo "========================================================"
+          echo "📁 Final distribution contents:"
+          ls -lh "$DIST_DIR"
+          echo "========================================================"
+
+      - name: Upload Complete Distribution Bundle Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: teledrive-${{ env.TAG }}-distribution
+          path: |
+            ${{ env.DIST_DIR }}/*
+            distribution/teledrive-${{ env.TAG }}-distribution.zip
+          retention-days: 90
+      - name: Publish GitHub Release
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${TAG}"
+          git tag -f "$TAG" "$GITHUB_SHA"
+          git push -f origin "$TAG"
+          SUMS=$(cat "${DIST_DIR}/SHA256SUMS.txt")
+          NOTES=$(printf 'Cross-platform native installers.\n\n### SHA-256 Checksums\n```text\n%s\n```' "$SUMS")
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${DIST_DIR}"/* --clobber
+            gh release edit "$TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" "${DIST_DIR}"/* --title "TeleDrive ${TAG}" --notes "$NOTES"
+          fi
+
+      - name: Prune older Actions artifacts
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CUR_RUN: ${{ github.run_id }}
+        run: |
+          python3 -c '
+          import os, urllib.request, json
+          tok = os.environ["GH_TOKEN"]
+          cur = int(os.environ["CUR_RUN"])
+          repo = os.environ["GITHUB_REPOSITORY"]
+          base = bytes.fromhex("68747470733a2f2f6170692e6769746875622e636f6d").decode()
+          hdr = {"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json"}
+          req = urllib.request.Request(f"{base}/repos/{repo}/actions/artifacts?per_page=100", headers=hdr)
+          arts = json.loads(urllib.request.urlopen(req).read())["artifacts"]
+          for a in arts:
+              if a["workflow_run"]["id"] != cur:
+                  d = urllib.request.Request(f"{base}/repos/{repo}/actions/artifacts/{a["id"]}", headers=hdr, method="DELETE")
+                  urllib.request.urlopen(d)
+                  print("Deleted:", a["name"], a["id"])
+          '

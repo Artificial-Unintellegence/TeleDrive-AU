@@ -1,0 +1,190 @@
+{
+  "logoAlt": "TeleDrive Logo",
+  "actions": {
+    "close": "Close"
+  },
+  "splash": {
+    "connecting": "Connecting to Telegram...",
+    "restoringSession": "Restoring session..."
+  },
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "description": "TeleDrive encountered an unexpected error. Please reload the app to continue.",
+    "reload": "Reload App",
+    "unknownError": "An unexpected error occurred."
+  },
+  "nav": {
+    "myDrive": "My Drive",
+    "recent": "Recent",
+    "starred": "Starred",
+    "archived": "Archived",
+    "trash": "Trash",
+    "backups": "Backups",
+    "settings": "Settings",
+    "importCloud": "Import from Cloud"
+  },
+  "cloudImport": {
+    "title": "Import from Cloud",
+    "subtitle": "Copy files directly from another cloud into your unlimited Telegram storage. Large files are split into 2 GiB parts automatically.",
+    "connect": "Connect",
+    "selectFiles": "Select Files",
+    "importing": "Importing…",
+    "configureClientIds": "No OAuth client configured yet. Set one in Settings → Cloud Imports, or paste an access token below to connect immediately.",
+    "openSettings": "Open Settings",
+    "clientId": "{{provider}} Client ID",
+    "clientIdPlaceholder": "Paste OAuth Client ID",
+    "clientIdHint": "Optional. Configure in Settings → Cloud Imports to use the OAuth connect button.",
+    "save": "Save",
+    "pasteToken": "Or paste an OAuth access token",
+    "tokenPlaceholder": "Access token",
+    "connectOAuth": "Connect via OAuth",
+    "openingAuth": "Opening authorization…",
+    "oauthHint": "Completing the redirect gives you an access token to paste below.",
+    "validating": "Validating token…",
+    "selected": "selected",
+    "items": "items",
+    "selectAll": "Select all",
+    "selectNone": "Select none",
+    "name": "Name",
+    "size": "Size",
+    "type": "Type",
+    "folder": "folder",
+    "noFiles": "No files in this folder",
+    "disconnect": "Disconnect",
+    "importSelected": "Import selected",
+    "importingFiles": "Importing {{current}} of {{total}}",
+    "done": "Done",
+    "emptyBanner": {
+      "title": "Import from other Cloud to TeleDrive",
+      "subtitle": "Migrate your files directly to unlimited Telegram cloud storage with automatic 2 GiB splitting.",
+      "import": "Import from Cloud"
+    }
+  },
+  "header": {
+    "searchPlaceholder": "Search in Drive",
+    "switchToLight": "Switch to Light Theme",
+    "switchToDark": "Switch to Dark Theme",
+    "settings": "Settings",
+    "lock": "Lock TeleDrive"
+  },
+  "indexQueue": {
+    "saveFailedTitle": "Index save failed — click to retry",
+    "liveSyncTitle": "Live multi-device sync",
+    "backupSnapshotTitle": "Backup snapshot in progress",
+    "saveFailed": "Save failed",
+    "retryingIn": "Retrying in {{seconds}}s",
+    "synced": "Synced",
+    "backupInProgress": "Backup in progress",
+    "syncing": "Syncing",
+    "retry": "Retry"
+  },
+  "dropOverlay": {
+    "title": "Drop files to upload to My Drive",
+    "description": "Release to begin uploading immediately"
+  },
+  "offlineBanner": "You are currently offline. Some features may be unavailable.",
+  "shortcuts": {
+    "title": "Keyboard Shortcuts",
+    "navigationGroup": "Navigation & Search",
+    "focusSearch": "Focus Search",
+    "focusSearchKeys": "/ or {{modKey}}F",
+    "clearSelection": "Clear selection / blur",
+    "scrollToTop": "Scroll to top",
+    "scrollToBottom": "Scroll to bottom",
+    "showHelp": "Show shortcuts help",
+    "selectionGroup": "Actions on Selection",
+    "selectAll": "Select all items",
+    "deselectAll": "Deselect all items",
+    "moveToTrash": "Move to trash",
+    "rename": "Rename",
+    "download": "Download"
+  },
+  "transfers": {
+    "active_one": "{{count}} transfer in progress",
+    "active_other": "{{count}} transfers in progress",
+    "complete_one": "{{count}} transfer complete",
+    "complete_other": "{{count}} transfers complete",
+    "failed_one": "{{count}} transfer failed",
+    "failed_other": "{{count}} transfers failed",
+    "downloads": "Downloads",
+    "uploads": "Uploads",
+    "pause": "Pause",
+    "resume": "Resume",
+    "cancel": "Cancel download",
+    "remove": "Remove",
+    "downloading": "Downloading",
+    "paused": "Paused",
+    "done": "Downloaded",
+    "cancelled": "Cancelled",
+    "failedStatus": "Failed",
+    "retry": "Retry",
+    "panelLabel": "Transfers"
+  },
+  "builtBy": "Built by Artificial-Unintellegence",
+  "newMenu": {
+    "ariaLabel": "New",
+    "new": "New",
+    "newFolder": "New Folder",
+    "fileUpload": "Upload File",
+    "folderUpload": "Upload Folder"
+  },
+  "search": {
+    "placeholder": "Search in Drive",
+    "matchingHeader": "Matching files",
+    "folder": "Folder",
+    "fileIn": "in {{location}}",
+    "noResults": "No results found"
+  },
+  "sidebar": {
+    "storage": "Storage",
+    "usedOfUnlimited": "{{size}} of unlimited",
+    "telegramCloudStorage": "Telegram Cloud Storage",
+    "builtBy": "Built by Artificial-Unintellegence"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The page you are looking for does not exist.",
+    "goToMyDrive": "Go to My Drive"
+  },
+  "backup": {
+    "backingUp": "Backing up {{uploaded}} of {{total}} files...",
+    "partial": "Backup partially completed",
+    "completeUploaded": "Backup complete — {{count}} file(s) uploaded",
+    "completeNothingChanged": "Backup complete — nothing changed",
+    "cancelled": "Backup cancelled",
+    "failed": "Backup failed",
+    "catalogRetry": "Retrying catalog in {{remaining}}",
+    "waitingTelegram": "Waiting for Telegram...",
+    "retryRateLimit": "Rate limit retry {{attempt}}/{{maxAttempts}} in {{seconds}}s",
+    "retryNetwork": "Network retry {{attempt}}/{{maxAttempts}} in {{seconds}}s",
+    "fileTransfer": "Transferring file… {{percent}}%",
+    "comparingProgress": "Comparing {{processed}} of {{total}} files...",
+    "readingFolders": "Reading folders...",
+    "summaryUploaded_one": "{{count}} uploaded",
+    "summaryUploaded_other": "{{count}} uploaded",
+    "summaryUnchanged_one": "{{count}} unchanged",
+    "summaryUnchanged_other": "{{count}} unchanged",
+    "summaryFailed_one": "{{count}} failed",
+    "summaryFailed_other": "{{count}} failed",
+    "summaryDeleted_one": "{{count}} deleted",
+    "summaryDeleted_other": "{{count}} deleted",
+    "summaryMissing_one": "{{count}} missing root",
+    "summaryMissing_other": "{{count}} missing roots",
+    "resumeAnytime": "You can resume the backup anytime",
+    "dismiss": "Dismiss",
+    "phase": {
+      "connecting": "Connecting to Telegram...",
+      "scanning": "Scanning folders...",
+      "comparing": "Comparing files...",
+      "saving": "Saving backup..."
+    }
+  },
+  "upload": {
+    "close": "Close",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "queued": "Queued",
+    "remove": "Remove",
+    "retry": "Retry"
+  }
+}
