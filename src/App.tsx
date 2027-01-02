@@ -1,7 +1,7 @@
 import { TeleFlixBrandBanner } from "./components/cinema/TeleFlixBrandBanner";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { logger } from "@/lib/logger";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useAuthStore } from "./stores/authStore";
 import { useFileStore } from "./stores/fileStore";
 import { Loader2 } from "lucide-react";
@@ -104,7 +104,14 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 // Guest/Auth Route Guard
 function GuestRoute({ children }: { children: React.ReactNode }) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  return !isAuthenticated ? <>{children}</> : <Navigate to="/drive/my-drive" replace />;
+  const location = useLocation();
+  const isAddingAccount =
+    new URLSearchParams(location.search).get("addAccount") === "1";
+  return !isAuthenticated || isAddingAccount ? (
+    <>{children}</>
+  ) : (
+    <Navigate to="/drive/my-drive" replace />
+  );
 }
 
 import { useTheme } from "./hooks/useTheme";
@@ -116,6 +123,7 @@ function App() {
   const [isRestoring, setIsRestoring] = useState(true);
   const [splashProgress, setSplashProgress] = useState(20);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const bootstrapComplete = useFileStore((state) => state.bootstrapComplete);
   const { t } = useTranslation("drive");
   const [status, setStatus] = useState(() => t("splash.connecting"));
 
@@ -169,11 +177,19 @@ function App() {
               }
               const restored = await restoreSession();
               if (active && restored) {
+                try {
+                  const { ensureCurrentAccountRegistered } = await import(
+                    "./lib/accounts/accountManager"
+                  );
+                  await ensureCurrentAccountRegistered();
+                } catch (acctErr) {
+                  logger.warn("Account list upgrade failed (non-fatal):", acctErr);
+                }
                 // Auth confirmed — show DriveLayout skeleton immediately while
                 // bootstrapTeleDrive fetches and decodes the remote index.
                 setSplashProgress(100);
                 setIsRestoring(false);
-                await bootstrapTeleDrive(undefined, phoneNumber);
+                await bootstrapTeleDrive(undefined, phoneNumber || useAuthStore.getState().phoneNumber || "");
               }
             } catch (err) {
               logger.error("Background session restoration/bootstrap failed:", err);
@@ -208,6 +224,27 @@ function App() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated || !bootstrapComplete) return;
+    let cancelled = false;
+    const runMaintenance = () => {
+      if (cancelled) return;
+      void import("./lib/files/trashPurge")
+        .then(({ purgeExpiredTrash }) => purgeExpiredTrash())
+        .catch(() => {});
+      void import("./lib/files/shareLinksStore")
+        .then(({ revokeExpiredShareLinks }) => revokeExpiredShareLinks())
+        .catch(() => {});
+    };
+    const initial = setTimeout(runMaintenance, 3000);
+    const interval = setInterval(runMaintenance, 5 * 60 * 1000);
+    return () => {
+      cancelled = true;
+      clearTimeout(initial);
+      clearInterval(interval);
+    };
+  }, [isAuthenticated, bootstrapComplete]);
 
   if (isRestoring) {
     return <SplashLoader status={status} progress={splashProgress} />;

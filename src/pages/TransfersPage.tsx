@@ -3,7 +3,7 @@ import { useFileStore } from "@/stores/fileStore";
 import { useTransferStore } from "@/stores/transferStore";
 import { Button } from "@/components/ui/button";
 import { ArrowUpDown, Upload, Download, CheckCircle2, XCircle, Pause, Play, X, RefreshCw, Radio, Clock } from "lucide-react";
-import { retryUploadItem } from "@/lib/upload/uploadManager";
+import { retryUploadItem, pauseUploadItem, resumeUploadItem, cancelUploadItem, resolveUploadConflict } from "@/lib/upload/uploadManager";
 import { pauseDownload, resumeDownload, cancelDownload, downloadFileFromTelegram } from "@/lib/telegram/downloader";
 
 function fmtBytes(b: number): string {
@@ -85,6 +85,8 @@ export default function TransfersPage() {
 
   const hasDownloading = downloads.some((d) => d.status === "downloading");
   const hasPaused = downloads.some((d) => d.status === "paused");
+  const hasUploading = uploadQueue.some((i) => i.status === "uploading" || i.status === "pending");
+  const hasPausedUploads = uploadQueue.filter((i) => i.status === "paused");
 
   return (
     <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-6 select-none">
@@ -118,6 +120,16 @@ export default function TransfersPage() {
           {failedUp.length > 0 && (
             <Button variant="outline" size="sm" onClick={() => failedUp.forEach((i) => retryUploadItem(i.id))} className="rounded-full text-xs h-8.5 px-3.5 cursor-pointer text-sky-600 dark:text-sky-400">
               <RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Retry Failed ({failedUp.length})
+            </Button>
+          )}
+          {hasUploading && (
+            <Button variant="outline" size="sm" onClick={() => uploadQueue.filter((i) => i.status === "uploading" || i.status === "pending").forEach((i) => pauseUploadItem(i.id))} className="rounded-full text-xs h-8.5 px-3.5 cursor-pointer">
+              <Pause className="h-3.5 w-3.5 mr-1.5" /> Pause Uploads
+            </Button>
+          )}
+          {hasPausedUploads.length > 0 && (
+            <Button variant="outline" size="sm" onClick={() => hasPausedUploads.forEach((i) => resumeUploadItem(i.id))} className="rounded-full text-xs h-8.5 px-3.5 cursor-pointer">
+              <Play className="h-3.5 w-3.5 mr-1.5" /> Resume Uploads ({hasPausedUploads.length})
             </Button>
           )}
           {hasDownloading && (
@@ -178,6 +190,9 @@ export default function TransfersPage() {
                     <div className="flex items-center gap-2 shrink-0 text-xs">
                       {item.status === "uploading" && <span className="font-mono font-bold text-[#0b57d0] dark:text-sky-400">{exactPct > 0 && exactPct < 10 ? `${exactPct.toFixed(1)}%` : `${Math.round(exactPct)}%`}</span>}
                       {item.status === "pending" && <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.06]">Queued</span>}
+                      {item.status === "paused" && <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300">Paused</span>}
+                      {item.status === "conflict" && <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300">Conflict</span>}
+                      {item.status === "cancelled" && <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-white/[0.06] text-[#747775]">Cancelled</span>}
                       {item.status === "done" && <CheckCircle2 className="h-4 w-4 text-emerald-500" />}
                       {item.status === "error" && (
                         <>
@@ -185,14 +200,36 @@ export default function TransfersPage() {
                           <button type="button" onClick={() => retryUploadItem(item.id)} className="p-1 text-sky-500 cursor-pointer"><RefreshCw className="h-3.5 w-3.5" /></button>
                         </>
                       )}
-                      {item.status !== "uploading" && (
+                      {item.status === "uploading" && (
+                        <button type="button" onClick={() => pauseUploadItem(item.id)} className="p-1 text-sky-500 cursor-pointer" title="Pause"><Pause className="h-3.5 w-3.5" /></button>
+                      )}
+                      {item.status === "pending" && (
+                        <button type="button" onClick={() => cancelUploadItem(item.id)} className="p-1 text-[#747775] cursor-pointer" title="Cancel"><X className="h-3.5 w-3.5" /></button>
+                      )}
+                      {item.status === "paused" && (
+                        <button type="button" onClick={() => resumeUploadItem(item.id)} className="p-1 text-sky-500 cursor-pointer" title="Resume"><Play className="h-3.5 w-3.5" /></button>
+                      )}
+                      {item.status === "conflict" && (
+                        <button type="button" onClick={() => cancelUploadItem(item.id)} className="p-1 text-[#747775] cursor-pointer" title="Cancel"><X className="h-3.5 w-3.5" /></button>
+                      )}
+                      {item.status !== "uploading" && item.status !== "pending" && item.status !== "paused" && item.status !== "conflict" && (
                         <button type="button" onClick={() => removeFromQueue(item.id)} className="p-1 text-[#747775] cursor-pointer"><X className="h-3.5 w-3.5" /></button>
                       )}
                     </div>
                   </div>
-                  {(item.status === "uploading" || item.status === "pending") && (
+                  {(item.status === "uploading" || item.status === "pending" || item.status === "paused" || item.status === "conflict") && (
                     <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-white/[0.06] overflow-hidden">
-                      <div className="h-full rounded-full bg-gradient-to-r from-[#0b57d0] via-sky-400 to-[#0b57d0] transition-all duration-300 animate-pulse" style={{ width: `${Math.max(item.status === "uploading" ? 4 : 0, exactPct)}%` }} />
+                      <div className={`h-full rounded-full transition-all duration-300 ${item.status === "paused" || item.status === "conflict" ? "bg-slate-400 dark:bg-slate-600" : "bg-gradient-to-r from-[#0b57d0] via-sky-400 to-[#0b57d0] animate-pulse"}`} style={{ width: `${Math.max(item.status === "uploading" ? 4 : 0, exactPct)}%` }} />
+                    </div>
+                  )}
+                  {item.status === "conflict" && item.conflict && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 dark:border-rose-500/20 bg-rose-50/70 dark:bg-rose-950/20 px-3 py-2 text-[11px] text-rose-800 dark:text-rose-200">
+                      <span>{item.conflict.existingName || item.name} already exists in this folder.</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button type="button" onClick={() => resolveUploadConflict(item.id, "keep_both")} className="font-medium px-2 py-1 rounded-md border border-rose-300/70 dark:border-rose-400/30 hover:bg-white/60 dark:hover:bg-white/10 cursor-pointer">Keep both</button>
+                        <button type="button" onClick={() => resolveUploadConflict(item.id, "overwrite")} className="font-medium px-2 py-1 rounded-md bg-[#0b57d0] text-white hover:bg-[#0842a0] cursor-pointer">Overwrite</button>
+                        <button type="button" onClick={() => resolveUploadConflict(item.id, "cancel")} className="font-medium px-2 py-1 rounded-md hover:bg-white/60 dark:hover:bg-white/10 cursor-pointer">Cancel</button>
+                      </div>
                     </div>
                   )}
                 </div>

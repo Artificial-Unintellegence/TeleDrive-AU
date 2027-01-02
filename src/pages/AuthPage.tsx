@@ -691,6 +691,24 @@ export default function AuthPage() {
         logger.warn("Stronghold saveSecret failed (non-fatal):", vaultErr);
       }
 
+      try {
+        const { registerAccount, clearDriveStateForAccountActivation } =
+          await import("@/lib/accounts/accountManager");
+        await registerAccount(authPhone, sessionString);
+        const currentAuth = useAuthStore.getState();
+        if (
+          currentAuth.isAuthenticated &&
+          currentAuth.phoneNumber &&
+          currentAuth.phoneNumber !== authPhone
+        ) {
+          // Adding/switching to another account: drop the previous account's
+          // files, uploads, caches and encryption keys before bootstrapping.
+          await clearDriveStateForAccountActivation();
+        }
+      } catch (acctErr) {
+        logger.warn("Account registration/reset failed (non-fatal):", acctErr);
+      }
+
       applyPending(null);
       setStep("bootstrap");
       try {

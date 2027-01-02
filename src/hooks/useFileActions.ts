@@ -14,7 +14,7 @@ import {
 } from "../lib/storage/metadataStore";
 import { useFileStore } from "../stores/fileStore";
 import { useAuthStore } from "../stores/authStore";
-import { TeleFile } from "../lib/types";
+import { FileColorLabel, TeleFile, TeleFileVersion } from "../lib/types";
 import { toast } from "sonner";
 import { cacheFileOffline, removeOfflineCache } from "../lib/storage/offlineStorage";
 import {
@@ -24,6 +24,7 @@ import {
 } from "../lib/storage/tombstones";
 import { isBackupItem } from "../lib/backup/visibility";
 import { getFileMessageIds } from "../lib/files/segmentHelpers";
+import { cloneTelegramFileMessages } from "../lib/upload/dedupeCheck";
 import { removeManifestEntriesByMessageIds } from "../lib/backup/manifest";
 import { logVaultState } from "../lib/runtime/bridge";
 import {
@@ -93,6 +94,60 @@ const DIRECTORY_MIMES = new Set(["inode/directory", "application/x-directory"]);
 
 function isFolder(file: TeleFile): boolean {
   return DIRECTORY_MIMES.has(file.mime);
+}
+
+function snapshotOfFile(file: TeleFile): TeleFileVersion {
+  return {
+    messageId: file.messageId,
+    channelId: file.channelId,
+    size: file.size,
+    uploadedAt: file.uploadedAt,
+    ...(file.name ? { name: file.name } : {}),
+    ...(file.mime ? { mime: file.mime } : {}),
+    ...(file.hash ? { hash: file.hash } : {}),
+    ...(file.segments ? { segments: file.segments } : {}),
+    ...(file.enc ? { enc: file.enc } : {}),
+  };
+}
+
+function isNameTakenInFolder(files: TeleFile[], folderPath: string, name: string): boolean {
+  const target = normalizeFolderPath(folderPath);
+  return files.some((f) => {
+    if (f.trashed || f.archived) return false;
+    if (isFolder(f)) return false;
+    return normalizeFolderPath(f.folderPath) === target && f.name === name;
+  });
+}
+
+function uniqueCopyFileName(files: TeleFile[], folderPath: string, name: string): string {
+  if (!isNameTakenInFolder(files, folderPath, name)) return name;
+  const dot = name.lastIndexOf(".");
+  const base = dot > 0 ? name.slice(0, dot) : name;
+  const ext = dot > 0 ? name.slice(dot) : "";
+  for (let i = 1; i < 10000; i++) {
+    const candidate = `${base} (${i})${ext}`;
+    if (!isNameTakenInFolder(files, folderPath, candidate)) return candidate;
+  }
+  return `${base} (${Date.now()})${ext}`;
+}
+
+function uniqueCopiedFolderName(files: TeleFile[], parentPath: string, name: string): string {
+  const parent = normalizeFolderPath(parentPath);
+  const existing = new Set(
+    files
+      .filter((f) => isFolder(f) && normalizeFolderPath(f.folderPath) === parent)
+      .map((f) => f.name)
+  );
+  let candidate = `${name} (copy)`;
+  let suffix = 2;
+  while (existing.has(candidate)) {
+    candidate = `${name} (copy ${suffix++})`;
+  }
+  return candidate;
+}
+
+function newCopyId(): string {
+  return Math.random().toString(36).substring(2, 11);
 }
 
 function getFolderFullPath(folder: TeleFile): string {
@@ -243,22 +298,52 @@ async function applyOptimistic(
 }
 
 function messageIdsFor(files: TeleFile[]): number[] {
-  return [...new Set(files.flatMap((f) => getFileMessageIds(f)))];
+  const ids = new Set<number>();
+  for (const file of files) {
+    for (const id of getFileMessageIds(file)) ids.add(id);
+    for (const version of file.versions ?? []) {
+      for (const id of getFileMessageIds({
+        messageId: version.messageId,
+        segments: version.segments,
+      })) {
+        ids.add(id);
+      }
+    }
+  }
+  return Array.from(ids);
 }
 
 /**
  * Message ids that actually live in `channelId`. Imported Telegram chat files
  * carry their source channel id; their message ids must never be deleted from
  * (or tombstoned in) the TeleDrive storage channel just because both ids are
- * small integers.
+ * small integers. Version snapshots are checked individually because an
+ * overwritten imported file can point its current entry at the storage
+ * channel while its older version still lives in the source chat.
  */
 function storageMessageIdsFor(channelId: string, files: TeleFile[]): number[] {
   const canonical = canonicalChannelId(channelId);
-  return messageIdsFor(
-    files.filter(
-      (f) => !f.channelId || canonicalChannelId(f.channelId) === canonical
-    )
-  );
+  const ids = new Set<number>();
+  for (const file of files) {
+    if (!file.channelId || canonicalChannelId(file.channelId) === canonical) {
+      for (const id of getFileMessageIds(file)) ids.add(id);
+    }
+    for (const version of file.versions ?? []) {
+      const versionChannel = version.channelId || file.channelId;
+      if (
+        !versionChannel ||
+        canonicalChannelId(versionChannel) === canonical
+      ) {
+        for (const id of getFileMessageIds({
+          messageId: version.messageId,
+          segments: version.segments,
+        })) {
+          ids.add(id);
+        }
+      }
+    }
+  }
+  return Array.from(ids);
 }
 
 async function deleteRemoteResourcesForFiles(
@@ -496,8 +581,9 @@ export function useFileActions() {
     try {
       const channelId = await getChannelId();
       const allFiles = useFileStore.getState().files;
+      const trashedAt = Date.now();
       const updatedFiles = allFiles.map((f) =>
-        matchesSingleFileOrSubtree(f, file) ? { ...f, trashed: true } : f
+        matchesSingleFileOrSubtree(f, file) ? { ...f, trashed: true, trashedAt } : f
       );
 
       toast.success(t("actions.trash.moved", { name: file.name }));
@@ -512,9 +598,12 @@ export function useFileActions() {
     try {
       const channelId = await getChannelId();
       const allFiles = useFileStore.getState().files;
-      const updatedFiles = allFiles.map((f) =>
-        matchesSingleFileOrSubtree(f, file) ? { ...f, trashed: false } : f
-      );
+      const updatedFiles = allFiles.map((f) => {
+        if (!matchesSingleFileOrSubtree(f, file)) return f;
+        const next = { ...f, trashed: false };
+        delete next.trashedAt;
+        return next;
+      });
 
       toast.success(t("actions.trash.restored", { name: file.name }));
       await applyOptimistic(channelId, updatedFiles, { eventType: "file.restored", eventPayload: { name: file.name } });
@@ -635,8 +724,11 @@ export function useFileActions() {
         .filter(isFolder)
         .map(getFolderFullPath);
 
+      const trashedAt = Date.now();
       const updatedFiles = files.map((f) =>
-        matchesBulkFilesOrSubtree(f, fileIdSet, folderPrefixes) ? { ...f, trashed: true } : f
+        matchesBulkFilesOrSubtree(f, fileIdSet, folderPrefixes)
+          ? { ...f, trashed: true, trashedAt }
+          : f
       );
 
       toast.success(t("actions.bulk.trashed", { count: fileIds.length }));
@@ -659,9 +751,12 @@ export function useFileActions() {
         .filter(isFolder)
         .map(getFolderFullPath);
 
-      const updatedFiles = files.map((f) =>
-        matchesBulkFilesOrSubtree(f, fileIdSet, folderPrefixes) ? { ...f, trashed: false } : f
-      );
+      const updatedFiles = files.map((f) => {
+        if (!matchesBulkFilesOrSubtree(f, fileIdSet, folderPrefixes)) return f;
+        const next = { ...f, trashed: false };
+        delete next.trashedAt;
+        return next;
+      });
 
       toast.success(t("actions.bulk.restored", { count: fileIds.length }));
       await applyOptimistic(channelId, updatedFiles, { eventType: "files.restored", eventPayload: { count: fileIds.length } });
@@ -789,6 +884,417 @@ export function useFileActions() {
     } catch (err: unknown) {
       logger.error("Failed to unarchive multiple:", err);
       toast.error(getErrorMessage(err, t("actions.bulk.unarchiveFailed")));
+    }
+  }, [getChannelId, t]);
+
+  const copyFiles = useCallback(async (fileIds: string[]) => {
+    if (fileIds.length === 0) return;
+    try {
+      const channelId = await getChannelId();
+      const canonical = canonicalChannelId(channelId);
+      const allFiles = useFileStore.getState().files;
+      const selected = allFiles.filter((f) => fileIds.includes(f.id));
+      if (selected.length === 0) {
+        toast.info(t("actions.copy.nothingToCopy", { defaultValue: "Nothing to copy." }));
+        return;
+      }
+
+      // Drop selections that are already covered by a selected folder so
+      // their subtree is only copied once.
+      const roots = selected.filter((item) => {
+        const itemPath = isFolder(item)
+          ? getFolderFullPath(item)
+          : normalizeFolderPath(item.folderPath);
+        return !selected.some(
+          (other) =>
+            other.id !== item.id &&
+            isFolder(other) &&
+            isSameOrDescendantPath(itemPath, getFolderFullPath(other))
+        );
+      });
+
+      const working: TeleFile[] = [...allFiles];
+      const created: TeleFile[] = [];
+      let failures = 0;
+
+      const cloneOneFile = async (
+        source: TeleFile,
+        targetFolderPath: string,
+        desiredName: string
+      ): Promise<TeleFile | null> => {
+        if (source.channelId && canonicalChannelId(source.channelId) !== canonical) {
+          logger.warn(`[copyFiles] Cannot copy cross-channel file ${source.name}`);
+          failures++;
+          return null;
+        }
+        const name = uniqueCopyFileName(working, targetFolderPath, desiredName);
+        try {
+          const cloned = await cloneTelegramFileMessages(
+            channelId,
+            source,
+            targetFolderPath,
+            name
+          );
+          const copy: TeleFile = {
+            ...source,
+            id: newCopyId(),
+            name,
+            folderPath: targetFolderPath,
+            messageId: Number(cloned.message.id),
+            channelId,
+            uploadedAt: Date.now(),
+            starred: false,
+            trashed: false,
+            archived: false,
+          };
+          delete copy.trashedAt;
+          delete copy.offline;
+          delete copy.thumbnailUrl;
+          delete copy.lastOpenedAt;
+          delete copy.versions;
+          delete copy.segments;
+          delete copy.hash;
+          delete copy.enc;
+          if (cloned.segments) copy.segments = cloned.segments;
+          if (source.hash) copy.hash = source.hash;
+          if (source.enc) copy.enc = { ...source.enc };
+          return copy;
+        } catch (err) {
+          logger.warn(`[copyFiles] Clone failed for ${source.name}:`, err);
+          failures++;
+          return null;
+        }
+      };
+
+      for (const root of roots) {
+        if (!isFolder(root)) {
+          const folder = normalizeFolderPath(root.folderPath);
+          const copy = await cloneOneFile(root, folder, root.name);
+          if (copy) {
+            working.push(copy);
+            created.push(copy);
+          }
+          continue;
+        }
+
+        const oldRootPath = getFolderFullPath(root);
+        const parentPath = normalizeFolderPath(root.folderPath);
+        const newRootName = uniqueCopiedFolderName(working, parentPath, root.name);
+        const newRootFullPath = normalizeFolderFullPath(parentPath, newRootName);
+
+        const rootCopy: TeleFile = {
+          ...root,
+          id: folderIdForPath(newRootFullPath),
+          name: newRootName,
+          folderPath: parentPath,
+          messageId: 0,
+          uploadedAt: Date.now(),
+          starred: false,
+          trashed: false,
+          archived: false,
+        };
+        delete rootCopy.trashedAt;
+        delete rootCopy.offline;
+        delete rootCopy.versions;
+        delete rootCopy.segments;
+        delete rootCopy.enc;
+        delete rootCopy.hash;
+        working.push(rootCopy);
+        created.push(rootCopy);
+
+        const subtree = allFiles.filter((candidate) => {
+          if (candidate.id === root.id || candidate.trashed) return false;
+          const p = normalizeFolderPath(candidate.folderPath);
+          return p === oldRootPath || p.startsWith(`${oldRootPath}/`);
+        });
+
+        // Nested folders first so their new paths exist before files land.
+        for (const sub of subtree.filter(isFolder)) {
+          const oldFull = getFolderFullPath(sub);
+          if (!oldFull.startsWith(oldRootPath)) continue;
+          const rel = oldFull.slice(oldRootPath.length);
+          const newFull = `${newRootFullPath}${rel}`;
+          const parentFull = newFull.slice(0, newFull.lastIndexOf("/")) || "/";
+          const folderCopy: TeleFile = {
+            ...sub,
+            id: folderIdForPath(newFull),
+            folderPath: normalizeFolderPath(parentFull),
+            messageId: 0,
+            uploadedAt: Date.now(),
+            starred: false,
+            trashed: false,
+            archived: false,
+          };
+          delete folderCopy.trashedAt;
+          delete folderCopy.offline;
+          delete folderCopy.versions;
+          delete folderCopy.segments;
+          delete folderCopy.enc;
+          delete folderCopy.hash;
+          working.push(folderCopy);
+          created.push(folderCopy);
+        }
+
+        for (const sub of subtree.filter((candidate) => !isFolder(candidate))) {
+          const folder = normalizeFolderPath(sub.folderPath);
+          const rel = folder === oldRootPath ? "" : folder.slice(oldRootPath.length);
+          const newFolder = normalizeFolderPath(`${newRootFullPath}${rel}`);
+          const copy = await cloneOneFile(sub, newFolder, sub.name);
+          if (copy) {
+            working.push(copy);
+            created.push(copy);
+          }
+        }
+      }
+
+      if (created.length === 0) {
+        toast.error(
+          t("actions.copy.failed", {
+            defaultValue: "Could not copy the selected item(s).",
+          })
+        );
+        return;
+      }
+
+      await applyOptimistic(channelId, working, {
+        eventType: "files.copied",
+        eventPayload: { count: created.length },
+      });
+      if (failures > 0) {
+        toast.warning(
+          t("actions.copy.partial", {
+            count: created.length,
+            failed: failures,
+            defaultValue: `Copied ${created.length} item(s); ${failures} could not be copied.`,
+          })
+        );
+      } else {
+        toast.success(
+          t("actions.copy.success", {
+            count: created.length,
+            defaultValue: `Copied ${created.length} item(s).`,
+          })
+        );
+      }
+    } catch (err: unknown) {
+      logger.error("Failed to copy items:", err);
+      toast.error(
+        getErrorMessage(
+          err,
+          t("actions.copy.failed", { defaultValue: "Could not copy the selected item(s)." })
+        )
+      );
+    }
+  }, [getChannelId, t]);
+
+  const updateFileTags = useCallback(async (fileId: string, tags: string[]) => {
+    try {
+      const channelId = await getChannelId();
+      const allFiles = useFileStore.getState().files;
+      const seen = new Set<string>();
+      const cleanTags: string[] = [];
+      for (const raw of tags) {
+        const tag = raw.trim().replace(/\s+/g, " ");
+        if (!tag) continue;
+        const key = tag.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        cleanTags.push(tag.slice(0, 40));
+      }
+      const updatedFiles = allFiles.map((f) => {
+        if (f.id !== fileId) return f;
+        const next = { ...f };
+        if (cleanTags.length > 0) next.tags = cleanTags;
+        else delete next.tags;
+        return next;
+      });
+      await applyOptimistic(channelId, updatedFiles, {
+        eventType: "file.tagsUpdated",
+        eventPayload: { fileId },
+      });
+      toast.success(t("actions.tags.saved", { defaultValue: "Tags updated." }));
+    } catch (err: unknown) {
+      logger.error("Failed to update tags:", err);
+      toast.error(
+        getErrorMessage(err, t("actions.tags.saveFailed", { defaultValue: "Could not update tags." }))
+      );
+    }
+  }, [getChannelId, t]);
+
+  const updateFileColorLabel = useCallback(async (fileId: string, colorLabel?: FileColorLabel) => {
+    try {
+      const channelId = await getChannelId();
+      const allFiles = useFileStore.getState().files;
+      const updatedFiles = allFiles.map((f) => {
+        if (f.id !== fileId) return f;
+        const next = { ...f };
+        if (colorLabel) next.colorLabel = colorLabel;
+        else delete next.colorLabel;
+        return next;
+      });
+      await applyOptimistic(channelId, updatedFiles, {
+        eventType: "file.colorLabelUpdated",
+        eventPayload: { fileId, colorLabel: colorLabel ?? null },
+        skipRollbackOnHardError: true,
+      });
+      toast.success(t("actions.colorLabel.saved", { defaultValue: "Label updated." }));
+    } catch (err: unknown) {
+      logger.error("Failed to update color label:", err);
+      toast.error(
+        getErrorMessage(
+          err,
+          t("actions.colorLabel.saveFailed", { defaultValue: "Could not update label." })
+        )
+      );
+    }
+  }, [getChannelId, t]);
+
+  const updateFileAppearance = useCallback(
+    async (
+      fileId: string,
+      updates: { tags?: string[]; colorLabel?: FileColorLabel | null }
+    ) => {
+      try {
+        const channelId = await getChannelId();
+        const allFiles = useFileStore.getState().files;
+        let cleanTags: string[] | undefined;
+        if (updates.tags !== undefined) {
+          const seen = new Set<string>();
+          cleanTags = [];
+          for (const raw of updates.tags) {
+            const tag = raw.trim().replace(/\s+/g, " ");
+            if (!tag) continue;
+            const key = tag.toLowerCase();
+            if (seen.has(key)) continue;
+            seen.add(key);
+            cleanTags.push(tag.slice(0, 40));
+          }
+        }
+        const updatedFiles = allFiles.map((f) => {
+          if (f.id !== fileId) return f;
+          const next = { ...f };
+          if (cleanTags !== undefined) {
+            if (cleanTags.length > 0) next.tags = cleanTags;
+            else delete next.tags;
+          }
+          if (updates.colorLabel !== undefined) {
+            if (updates.colorLabel) next.colorLabel = updates.colorLabel;
+            else delete next.colorLabel;
+          }
+          return next;
+        });
+        await applyOptimistic(channelId, updatedFiles, {
+          eventType: "file.appearanceUpdated",
+          eventPayload: { fileId },
+          skipRollbackOnHardError: true,
+        });
+        toast.success(t("actions.tags.saved", { defaultValue: "Labels updated." }));
+      } catch (err: unknown) {
+        logger.error("Failed to update file labels:", err);
+        toast.error(
+          getErrorMessage(
+            err,
+            t("actions.tags.saveFailed", { defaultValue: "Could not update labels." })
+          )
+        );
+      }
+    },
+    [getChannelId, t]
+  );
+
+  const restoreFileVersion = useCallback(async (fileId: string, versionIndex: number) => {
+    try {
+      const channelId = await getChannelId();
+      const allFiles = useFileStore.getState().files;
+      const file = allFiles.find((f) => f.id === fileId);
+      if (!file || !file.versions || !file.versions[versionIndex]) {
+        throw new Error(t("actions.versions.notFound", { defaultValue: "Version not found." }));
+      }
+      const target = file.versions[versionIndex];
+      const nextVersions = file.versions.filter((_, idx) => idx !== versionIndex);
+      nextVersions.push(snapshotOfFile(file));
+
+      const updated: TeleFile = {
+        ...file,
+        messageId: target.messageId,
+        channelId: target.channelId || file.channelId,
+        size: target.size,
+        uploadedAt: target.uploadedAt,
+        versions: nextVersions,
+      };
+      if (target.name) updated.name = target.name;
+      if (target.mime) updated.mime = target.mime;
+      delete updated.hash;
+      delete updated.segments;
+      delete updated.enc;
+      delete updated.thumbnailUrl;
+      delete updated.offline;
+      delete updated.duration;
+      if (target.hash) updated.hash = target.hash;
+      if (target.segments) updated.segments = target.segments;
+      if (target.enc) updated.enc = target.enc;
+
+      await applyOptimistic(
+        channelId,
+        allFiles.map((f) => (f.id === fileId ? updated : f)),
+        { eventType: "file.versionRestored", eventPayload: { fileId, versionIndex } }
+      );
+      toast.success(
+        t("actions.versions.restored", { defaultValue: "Version restored." })
+      );
+    } catch (err: unknown) {
+      logger.error("Failed to restore version:", err);
+      toast.error(
+        getErrorMessage(
+          err,
+          t("actions.versions.restoreFailed", { defaultValue: "Could not restore version." })
+        )
+      );
+    }
+  }, [getChannelId, t]);
+
+  const deleteFileVersion = useCallback(async (fileId: string, versionIndex: number) => {
+    try {
+      const channelId = await getChannelId();
+      const allFiles = useFileStore.getState().files;
+      const file = allFiles.find((f) => f.id === fileId);
+      if (!file || !file.versions || !file.versions[versionIndex]) {
+        throw new Error(t("actions.versions.notFound", { defaultValue: "Version not found." }));
+      }
+      const target = file.versions[versionIndex];
+      const nextVersions = file.versions.filter((_, idx) => idx !== versionIndex);
+      const updated: TeleFile = { ...file };
+      if (nextVersions.length > 0) updated.versions = nextVersions;
+      else delete updated.versions;
+
+      await applyOptimistic(
+        channelId,
+        allFiles.map((f) => (f.id === fileId ? updated : f)),
+        { eventType: "file.versionDeleted", eventPayload: { fileId, versionIndex } }
+      );
+      toast.success(
+        t("actions.versions.deleted", { defaultValue: "Version deleted." })
+      );
+      const messageIds = getFileMessageIds({
+        messageId: target.messageId,
+        segments: target.segments,
+      });
+      if (
+        messageIds.length > 0 &&
+        (!target.channelId || canonicalChannelId(target.channelId) === canonicalChannelId(channelId))
+      ) {
+        void Promise.allSettled(
+          messageIds.map((id) => deleteTelegramMessage(channelId, id).catch(() => {}))
+        );
+      }
+    } catch (err: unknown) {
+      logger.error("Failed to delete version:", err);
+      toast.error(
+        getErrorMessage(
+          err,
+          t("actions.versions.deleteFailed", { defaultValue: "Could not delete version." })
+        )
+      );
     }
   }, [getChannelId, t]);
 
@@ -947,6 +1453,12 @@ export function useFileActions() {
     unarchiveMultiple,
     toggleOffline,
     moveMultipleFilesOrFolders,
+    copyFiles,
+    updateFileTags,
+    updateFileColorLabel,
+    updateFileAppearance,
+    restoreFileVersion,
+    deleteFileVersion,
   }), [
     isOperating,
     createFolder,
@@ -966,5 +1478,11 @@ export function useFileActions() {
     unarchiveMultiple,
     toggleOffline,
     moveMultipleFilesOrFolders,
+    copyFiles,
+    updateFileTags,
+    updateFileColorLabel,
+    updateFileAppearance,
+    restoreFileVersion,
+    deleteFileVersion,
   ]);
 }

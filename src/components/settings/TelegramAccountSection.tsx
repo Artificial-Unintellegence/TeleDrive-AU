@@ -11,6 +11,10 @@ import {
   ShieldCheck,
   Cloud,
   LogOut,
+  Users,
+  Plus,
+  Trash2,
+  LogIn,
 } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
 import {
@@ -45,6 +49,11 @@ export default function TelegramAccountSection() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
+  const [accounts, setAccounts] = useState<
+    Array<{ phone: string; addedAt: number; lastUsedAt?: number }>
+  >([]);
+  const [switchingPhone, setSwitchingPhone] = useState<string | null>(null);
+  const [addingAccount, setAddingAccount] = useState(false);
 
   const handleCopyChannelId = () => {
     if (!channelId) return;
@@ -84,10 +93,81 @@ export default function TelegramAccountSection() {
         setChannelId(savedChannel);
       }
     }
+    async function loadAccounts() {
+      try {
+        const mod = await import("@/lib/accounts/accountManager");
+        await mod.ensureCurrentAccountRegistered();
+        setAccounts(mod.listAccounts());
+      } catch (err) {
+        logger.warn("Failed to load saved accounts:", err);
+      }
+    }
     if (isAuthenticated && phoneNumber) {
       loadChannel();
+      loadAccounts();
+    } else {
+      setAccounts([]);
     }
   }, [isAuthenticated, phoneNumber]);
+
+  const refreshAccounts = async () => {
+    try {
+      const mod = await import("@/lib/accounts/accountManager");
+      setAccounts(mod.listAccounts());
+    } catch (err) {
+      logger.warn("Failed to refresh saved accounts:", err);
+    }
+  };
+
+  const handleSwitchAccount = async (targetPhone: string) => {
+    if (switchingPhone || targetPhone === phoneNumber) return;
+    setSwitchingPhone(targetPhone);
+    try {
+      const mod = await import("@/lib/accounts/accountManager");
+      await mod.switchAccount(targetPhone);
+      await refreshAccounts();
+      toast.success(`Switched to ${targetPhone}`);
+      navigate("/drive/my-drive");
+    } catch (err: any) {
+      logger.error("Failed to switch account:", err);
+      toast.error(err?.message || "Could not switch account");
+      if (!useAuthStore.getState().isAuthenticated) {
+        navigate("/auth");
+      }
+    } finally {
+      setSwitchingPhone(null);
+    }
+  };
+
+  const handleAddAccount = async () => {
+    if (addingAccount) return;
+    setAddingAccount(true);
+    try {
+      const mod = await import("@/lib/accounts/accountManager");
+      await mod.ensureCurrentAccountRegistered();
+      const { flushAllQueues } = await import("@/lib/storage/indexQueue");
+      await flushAllQueues().catch(() => {});
+      navigate("/auth?addAccount=1");
+    } catch (err) {
+      logger.warn("Failed to prepare add-account flow:", err);
+      navigate("/auth?addAccount=1");
+    } finally {
+      setAddingAccount(false);
+    }
+  };
+
+  const handleRemoveAccount = async (targetPhone: string) => {
+    if (targetPhone === phoneNumber) return;
+    try {
+      const mod = await import("@/lib/accounts/accountManager");
+      await mod.forgetAccount(targetPhone);
+      await refreshAccounts();
+      toast.success(`Removed ${targetPhone}`);
+    } catch (err: any) {
+      logger.error("Failed to remove account:", err);
+      toast.error(err?.message || "Could not remove account");
+    }
+  };
 
   const handleDisconnect = async () => {
     try {
@@ -107,6 +187,10 @@ export default function TelegramAccountSection() {
       );
 
       await deleteSecret(VAULT_KEY_SESSION).catch(() => {});
+      if (phoneNumber) {
+        const { forgetAccount } = await import("@/lib/accounts/accountManager");
+        await forgetAccount(phoneNumber).catch(() => {});
+      }
 
       logout({ preserveCache: flushFailed.length > 0 });
       const { stopIndexRetries } = await import("@/lib/telegram/bootstrap");
@@ -194,7 +278,121 @@ export default function TelegramAccountSection() {
             </Button>
           </div>
 
-          {/* Card 2: Active Storage Channel */}
+          {/* Card 2: Saved Accounts / Switcher */}
+          <div className="p-5 border border-slate-200/90 dark:border-white/[0.06] rounded-2xl bg-white dark:bg-[#0c0d0f] shadow-xs space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="h-11 w-11 rounded-full bg-[#C2E7FF]/60 dark:bg-[#004A77]/40 border border-[#0B57D0]/20 dark:border-[#1a73e8]/20 flex items-center justify-center text-[#0B57D0] dark:text-[#8ab4f8] shrink-0">
+                  <Users className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-sm font-semibold text-[#1F1F1F] dark:text-[#E3E3E3]">
+                    {t("account.accounts.title", { defaultValue: "Accounts" })}
+                  </h4>
+                  <p className="text-xs text-[#444746] dark:text-[#C4C7C5]">
+                    {t("account.accounts.description", {
+                      defaultValue: "Switch between saved Telegram accounts without signing in again.",
+                    })}
+                  </p>
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={addingAccount}
+                onClick={handleAddAccount}
+                className="rounded-full text-xs font-medium border border-slate-300 dark:border-white/[0.08] hover:bg-[#F0F4F9] dark:hover:bg-white/[0.06] text-slate-700 dark:text-slate-200 cursor-pointer h-9 px-3 gap-1.5 shrink-0"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                {t("account.accounts.add", { defaultValue: "Add account" })}
+              </Button>
+            </div>
+
+            <div className="space-y-2">
+              {accounts.length === 0 && phoneNumber && (
+                <div className="text-xs text-[#747775] dark:text-[#8E918F] px-1">
+                  {phoneNumber}
+                </div>
+              )}
+              {accounts.map((account) => {
+                const isActive = account.phone === phoneNumber;
+                const isSwitching = switchingPhone === account.phone;
+                return (
+                  <div
+                    key={account.phone}
+                    className={cn(
+                      "flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5",
+                      isActive
+                        ? "border-[#0B57D0]/30 bg-[#E8F0FE]/60 dark:border-[#8ab4f8]/20 dark:bg-[#004A77]/20"
+                        : "border-slate-200/80 dark:border-white/[0.06] bg-[#F8FAFD] dark:bg-[#060709]"
+                    )}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div
+                        className={cn(
+                          "h-8 w-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0",
+                          isActive
+                            ? "bg-[#0B57D0] text-white dark:bg-[#1a73e8]"
+                            : "bg-slate-200 dark:bg-[#1f2124] text-[#444746] dark:text-[#C4C7C5]"
+                        )}
+                      >
+                        {account.phone.replace(/^\+/, "").slice(0, 2) || "?"}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold text-[#1F1F1F] dark:text-[#E3E3E3] truncate">
+                            {account.phone}
+                          </span>
+                          {isActive && (
+                            <span className="inline-flex items-center gap-1 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-medium text-[10px] px-2 py-0.5 rounded-full border border-emerald-500/20 shrink-0">
+                              <ShieldCheck className="h-2.5 w-2.5" />
+                              {t("account.activeSession")}
+                            </span>
+                          )}
+                        </div>
+                        {account.lastUsedAt && (
+                          <div className="text-[10px] text-[#747775] dark:text-[#8E918F]">
+                            {new Date(account.lastUsedAt).toLocaleString()}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    {!isActive && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={switchingPhone !== null}
+                          onClick={() => handleSwitchAccount(account.phone)}
+                          className="rounded-full h-8 px-3 text-[11px] font-medium border-slate-300 dark:border-white/[0.08] cursor-pointer gap-1.5"
+                        >
+                          {isSwitching ? (
+                            <RefreshCw className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <LogIn className="h-3 w-3" />
+                          )}
+                          {isSwitching
+                            ? t("account.accounts.switching", { defaultValue: "Switching…" })
+                            : t("account.accounts.switch", { defaultValue: "Switch" })}
+                        </Button>
+                        <button
+                          type="button"
+                          disabled={switchingPhone !== null}
+                          onClick={() => handleRemoveAccount(account.phone)}
+                          className="h-8 w-8 rounded-full flex items-center justify-center text-[#747775] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer disabled:opacity-40"
+                          title={t("account.accounts.remove", { defaultValue: "Remove account" })}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Card 3: Active Storage Channel */}
           <div className="p-5 border border-slate-200/90 dark:border-white/[0.06] rounded-2xl bg-white dark:bg-[#0c0d0f] shadow-xs space-y-4">
             <div className="flex items-start gap-3.5">
               <div className="h-11 w-11 rounded-full bg-[#C2E7FF]/60 dark:bg-[#004A77]/40 border border-[#0B57D0]/20 dark:border-[#1a73e8]/20 flex items-center justify-center text-[#0B57D0] dark:text-[#8ab4f8] shrink-0 mt-0.5">

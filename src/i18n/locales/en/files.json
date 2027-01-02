@@ -16,7 +16,11 @@
     "moveToTrash": "Move to Trash",
     "downloadAsZip": "Download as ZIP",
     "getInfo": "Get Info",
-    "moreActions": "More actions"
+    "moreActions": "More actions",
+    "shareLink": "Share Link",
+    "makeCopy": "Make a copy",
+    "tagsAndColor": "Tags & color label",
+    "versionHistory": "Version history"
   },
   "browser": {
     "fileType": {
@@ -127,7 +131,17 @@
       "sizeSmall": "< 1 MB",
       "sizeMedium": "1 – 100 MB",
       "sizeLarge": "> 100 MB",
-      "clear": "Clear"
+      "clear": "Clear",
+      "tagLabel": "Filter by tag",
+      "anyTag": "Any tag",
+      "noTags": "No tags yet",
+      "colorLabel": "Filter by color label",
+      "anyColor": "Any color",
+      "savedLabel": "Saved filters",
+      "saved": "Saved",
+      "savePrompt": "Name this filter",
+      "saveCurrent": "Save current filters",
+      "noSaved": "No saved filters yet"
     },
     "sections": {
       "folders": "Folders",
@@ -274,6 +288,28 @@
       "success_one": "Successfully moved {{count}} item",
       "success_other": "Successfully moved {{count}} items",
       "failed": "Failed to move items"
+    },
+    "copy": {
+      "nothingToCopy": "Nothing to copy.",
+      "failed": "Could not copy the selected item(s).",
+      "partial": "Copied {{count}} item(s); {{failed}} could not be copied.",
+      "success_one": "Copied {{count}} item.",
+      "success_other": "Copied {{count}} items."
+    },
+    "tags": {
+      "saved": "Tags updated.",
+      "saveFailed": "Could not update tags."
+    },
+    "colorLabel": {
+      "saved": "Label updated.",
+      "saveFailed": "Could not update label."
+    },
+    "versions": {
+      "notFound": "Version not found.",
+      "restored": "Version restored.",
+      "restoreFailed": "Could not restore version.",
+      "deleted": "Version deleted.",
+      "deleteFailed": "Could not delete version."
     }
   },
   "info": {

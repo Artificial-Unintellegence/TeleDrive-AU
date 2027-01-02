@@ -213,6 +213,18 @@ export interface UploadAdvancedOptions {
   encryptionSaltB64?: string | null;
   /** Optional anonymized Telegram document filename when encrypting (e.g., `<id>.tde`). */
   anonymizedFileName?: string;
+  /** Cooperative cancellation signal; aborts leave a resumable checkpoint behind. */
+  signal?: AbortSignal;
+}
+
+export function createUploadAbortError(): Error {
+  const error = new Error("Upload aborted");
+  error.name = "AbortError";
+  return error;
+}
+
+function throwIfUploadAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw createUploadAbortError();
 }
 
 /**
@@ -278,6 +290,8 @@ export async function uploadFileToTelegram(
   if (fileSize <= 0) {
     throw new Error(`Cannot upload 0-byte file "${fileName}": Telegram MTProto requires at least 1 byte.`);
   }
+  const signal = advanced?.signal;
+  throwIfUploadAborted(signal);
 
   await acquireWakeLock();
   try {
@@ -366,6 +380,7 @@ export async function uploadFileToTelegram(
   // Replay completed segments locally for deterministic SHA-256 & nonce state
   const priorCompletedCount = activeCheckpoint?.completedSegments?.length ?? 0;
   for (let i = 0; i < totalSegs; i++) {
+    throwIfUploadAborted(signal);
     const seg = plannedSegments[i];
     const isMulti = totalSegs > 1;
     const baseTelegramFileName = isEncrypted
@@ -381,6 +396,7 @@ export async function uploadFileToTelegram(
     ) {
       if (hasher) {
         for (let off = 0; off < seg.size; off += CHUNK_SIZE) {
+          throwIfUploadAborted(signal);
           const end = Math.min(off + CHUNK_SIZE, seg.size);
           const buf = await readUploadChunk(
             filePathOrFile,
@@ -454,9 +470,10 @@ export async function uploadFileToTelegram(
       };
 
       const dispatchPart = async (partIndex: number, wireBytes: Uint8Array) => {
-        while (inFlight.size >= partConcurrency && !abortedError) {
+        while (inFlight.size >= partConcurrency && !abortedError && !signal?.aborted) {
           await Promise.race(inFlight).catch(() => {});
         }
+        if (!abortedError && signal?.aborted) abortedError = createUploadAbortError();
         if (abortedError) return;
 
         const chunkLabel = `${isBigSeg ? "SaveBigFilePart" : "SaveFilePart"}(${partIndex}/${segTotalParts})`;
@@ -526,7 +543,15 @@ export async function uploadFileToTelegram(
         let outPartIndex = 0;
 
         while ((plainCursor < seg.size || pendingCipher.length > 0) && !abortedError) {
+          if (signal?.aborted) {
+            abortedError = createUploadAbortError();
+            break;
+          }
           while (pendingCipher.length < CHUNK_SIZE && plainCursor < seg.size) {
+            if (signal?.aborted) {
+              abortedError = createUploadAbortError();
+              break;
+            }
             const take = Math.min(E2EE_BLOCK_SIZE, seg.size - plainCursor);
             const rawBlock = await readUploadChunk(
               filePathOrFile,
@@ -562,6 +587,7 @@ export async function uploadFileToTelegram(
         }
       } else {
         for (let partIndex = 0; partIndex < segTotalParts; partIndex++) {
+          if (signal?.aborted) abortedError = createUploadAbortError();
           if (abortedError) break;
           const start = partIndex * CHUNK_SIZE;
           const end = Math.min(start + CHUNK_SIZE, seg.size);
@@ -599,10 +625,14 @@ export async function uploadFileToTelegram(
       if (inFlight.size > 0) {
         await Promise.allSettled(inFlight);
       }
+      if (!abortedError && signal?.aborted) {
+        abortedError = createUploadAbortError();
+      }
       if (abortedError) {
         persistProgress();
         throw abortedError;
       }
+      throwIfUploadAborted(signal);
 
       const inputFile: Api.TypeInputFile = isBigSeg
         ? new Api.InputFileBig({
@@ -669,6 +699,9 @@ export async function uploadFileToTelegram(
       encryptor?.setBlockIndex(segStartBlockIndex);
       segResult = await uploadThisSegment(true, false);
     } catch (err: any) {
+      if (err?.name === "AbortError" || signal?.aborted) {
+        throw err?.name === "AbortError" ? err : createUploadAbortError();
+      }
       if (checkpointKey && activeCheckpoint && isStaleResumeError(err)) {
         clearUploadCheckpoint(checkpointKey);
         activeCheckpoint = null;

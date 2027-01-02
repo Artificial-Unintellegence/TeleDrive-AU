@@ -53,6 +53,16 @@ export default function StorageSection() {
   const phoneNumber = useAuthStore((state) => state.phoneNumber);
   const syncIntervalMs = useUIStore((state) => state.syncIntervalMs);
   const setSyncIntervalMs = useUIStore((state) => state.setSyncIntervalMs);
+  const trashAutoPurgeDays = useUIStore((state) => state.trashAutoPurgeDays);
+  const setTrashAutoPurgeDays = useUIStore(
+    (state) => state.setTrashAutoPurgeDays
+  );
+  const [purgeDaysInput, setPurgeDaysInput] = useState(
+    String(trashAutoPurgeDays)
+  );
+  useEffect(() => {
+    setPurgeDaysInput(String(trashAutoPurgeDays));
+  }, [trashAutoPurgeDays]);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isSyncingNow, setIsSyncingNow] = useState(false);
   const [activeChannelId, setActiveChannelId] = useState<string | null>(null);
@@ -363,6 +373,78 @@ export default function StorageSection() {
       <SystemDriveCard />
 
       <DuplicateAnalyticsCard files={files} />
+
+      {/* Trash Auto-Purge Card */}
+      <div className="p-5 border border-slate-200/90 dark:border-white/[0.06] rounded-2xl bg-white dark:bg-[#0c0d0f] shadow-xs space-y-3.5">
+        <div className="flex items-center gap-3">
+          <div className="h-9 w-9 rounded-full bg-rose-500/10 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+            <Trash2 className="h-4.5 w-4.5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold text-[#1F1F1F] dark:text-[#E3E3E3]">
+              {t("storage.trashPurge.title", "Trash auto-purge")}
+            </h3>
+            <p className="text-xs text-[#747775] dark:text-[#8E918F]">
+              {t(
+                "storage.trashPurge.description",
+                "Automatically permanently delete items that have been in Trash longer than the retention period. Set to 0 to keep trashed items until you delete them manually."
+              )}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {[7, 14, 30, 60, 0].map((days) => {
+            const selected = trashAutoPurgeDays === days;
+            return (
+              <button
+                key={days}
+                type="button"
+                onClick={() => setTrashAutoPurgeDays(days)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
+                  selected
+                    ? "bg-[#C2E7FF] dark:bg-[#004A77] text-[#001D35] dark:text-[#C2E7FF] border-transparent font-semibold"
+                    : "bg-[#F0F4F9] dark:bg-[#060709] text-[#444746] dark:text-[#C4C7C5] border-slate-200/70 dark:border-white/[0.06] hover:bg-slate-200/70 dark:hover:bg-white/[0.08]"
+                }`}
+              >
+                {days === 0
+                  ? t("storage.trashPurge.never", "Never")
+                  : t("storage.trashPurge.days", {
+                      days,
+                      defaultValue: `${days} days`,
+                    })}
+              </button>
+            );
+          })}
+          <div className="flex items-center gap-1.5">
+            <input
+              type="number"
+              min={0}
+              max={3650}
+              value={purgeDaysInput}
+              onChange={(e) => setPurgeDaysInput(e.target.value)}
+              aria-label={t(
+                "storage.trashPurge.customLabel",
+                "Custom retention days"
+              )}
+              className="w-20 text-xs px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-white/[0.08] bg-[#F0F4F9] dark:bg-[#060709] text-foreground focus:outline-none focus:ring-1 focus:ring-[#0B57D0]"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const parsed = parseInt(purgeDaysInput, 10);
+                setTrashAutoPurgeDays(
+                  Number.isFinite(parsed) && parsed > 0 ? parsed : 0
+                );
+              }}
+              className="rounded-lg text-xs h-8 px-3 cursor-pointer border border-slate-300 dark:border-white/[0.08]"
+            >
+              {t("storage.trashPurge.apply", "Apply")}
+            </Button>
+          </div>
+        </div>
+      </div>
 
       {/* Multi-Device Sync Interval Card */}
       <div className="p-5 border border-slate-200/90 dark:border-white/[0.06] rounded-2xl bg-white dark:bg-[#0c0d0f] shadow-xs space-y-4">

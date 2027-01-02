@@ -22,6 +22,9 @@ import {
   ExternalLink,
   Info,
   Share2,
+  Copy,
+  Tags,
+  History,
 } from "lucide-react";
 import { TeleFile } from "@/lib/types";
 import { isEditableFile } from "@/lib/files/editableTypes";
@@ -44,6 +47,9 @@ interface FileContextMenuProps {
   onOfflineToggle?: (file: TeleFile) => void;
   onGetInfo?: (file: TeleFile) => void;
   onShare?: (file: TeleFile) => void;
+  onCopy?: (file: TeleFile) => void;
+  onEditTags?: (file: TeleFile) => void;
+  onShowVersions?: (file: TeleFile) => void;
 }
 
 export const FileContextMenu = React.memo(function FileContextMenu({
@@ -63,6 +69,9 @@ export const FileContextMenu = React.memo(function FileContextMenu({
   onOfflineToggle,
   onGetInfo,
   onShare,
+  onCopy,
+  onEditTags,
+  onShowVersions,
 }: FileContextMenuProps) {
   const { t } = useTranslation("files");
   const isDirectory = file.mime === "inode/directory" || file.mime === "application/x-directory";
@@ -150,7 +159,34 @@ export const FileContextMenu = React.memo(function FileContextMenu({
           </ContextMenuItem>
         )}
 
-        {!isDirectory && onShare && (
+        {onCopy && !file.trashed && !file.archived && (
+          <ContextMenuItem
+            onClick={() => onCopy(file)}
+            className="flex items-center gap-2.5 px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-medium cursor-pointer rounded-xl text-[#1f1f1f] dark:text-[#e3e3e3] hover:bg-[#f0f4f9] dark:hover:bg-[#1f2124]"
+          >
+            <Copy className="h-4 w-4 text-[#444746] dark:text-[#c4c7c5] shrink-0" strokeWidth={1.75} />
+            <span>{t("menu.makeCopy", "Make a copy")}</span>
+          </ContextMenuItem>
+        )}
+        {onEditTags && !file.trashed && (
+          <ContextMenuItem
+            onClick={() => onEditTags(file)}
+            className="flex items-center gap-2.5 px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-medium cursor-pointer rounded-xl text-[#1f1f1f] dark:text-[#e3e3e3] hover:bg-[#f0f4f9] dark:hover:bg-[#1f2124]"
+          >
+            <Tags className="h-4 w-4 text-[#444746] dark:text-[#c4c7c5] shrink-0" strokeWidth={1.75} />
+            <span>{t("menu.tagsAndColor", "Tags & color label")}</span>
+          </ContextMenuItem>
+        )}
+        {onShowVersions && (file.versions?.length ?? 0) > 0 && (
+          <ContextMenuItem
+            onClick={() => onShowVersions(file)}
+            className="flex items-center gap-2.5 px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-medium cursor-pointer rounded-xl text-[#1f1f1f] dark:text-[#e3e3e3] hover:bg-[#f0f4f9] dark:hover:bg-[#1f2124]"
+          >
+            <History className="h-4 w-4 text-[#444746] dark:text-[#c4c7c5] shrink-0" strokeWidth={1.75} />
+            <span>{t("menu.versionHistory", "Version history")}</span>
+          </ContextMenuItem>
+        )}
+        {onShare && (
           <ContextMenuItem onClick={() => onShare(file)} className="flex items-center gap-2.5 px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 text-xs font-medium cursor-pointer rounded-xl text-[#1f1f1f] dark:text-[#e3e3e3] hover:bg-[#f0f4f9] dark:hover:bg-[#1f2124]">
             <Share2 className="h-4 w-4 text-[#444746] dark:text-[#c4c7c5] shrink-0" strokeWidth={1.75} />
             <span>{t("menu.shareLink", "Share Link")}</span>

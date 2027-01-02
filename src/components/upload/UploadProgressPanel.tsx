@@ -18,7 +18,13 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Progress } from "@/components/ui/progress";
-import { retryUploadItem } from "@/lib/upload/uploadManager";
+import {
+  retryUploadItem,
+  pauseUploadItem,
+  resumeUploadItem,
+  cancelUploadItem,
+  resolveUploadConflict,
+} from "@/lib/upload/uploadManager";
 import {
   pauseDownload,
   resumeDownload,
@@ -117,14 +123,31 @@ export function UploadProgressPanel() {
   const uploadError = uploadQueue.filter(
     (item) => item.status === "error"
   ).length;
+  const uploadCancelled = uploadQueue.filter(
+    (item) => item.status === "cancelled"
+  ).length;
+  const uploadPaused = uploadQueue.filter(
+    (item) => item.status === "paused"
+  ).length;
+  const uploadConflict = uploadQueue.filter(
+    (item) => item.status === "conflict"
+  ).length;
   const downloadDone = downloads.filter((item) => item.status === "done").length;
   const downloadError = downloads.filter(
     (item) => item.status === "error"
   ).length;
+  const downloadCancelled = downloads.filter(
+    (item) => item.status === "cancelled"
+  ).length;
 
-  const activeCount = uploadingCount + activeDownloads.length;
+  const activeCount =
+    uploadingCount +
+    uploadPaused +
+    uploadConflict +
+    activeDownloads.length;
   const doneCount = uploadDone + downloadDone;
   const errorCount = uploadError + downloadError;
+  const cancelledCount = uploadCancelled + downloadCancelled;
   const totalCount = uploadQueue.length + downloads.length;
 
   const activeSpeedBytes = [
@@ -133,9 +156,8 @@ export function UploadProgressPanel() {
   ].reduce((a, b) => a + b, 0);
   const pendingUploads = uploadQueue.filter((i) => i.status === "pending").length;
 
-  const isAllFinished = doneCount + errorCount + downloads.filter(
-    (item) => item.status === "cancelled"
-  ).length === totalCount;
+  const isAllFinished =
+    doneCount + errorCount + cancelledCount === totalCount;
 
   const progressItems = [
     ...uploadQueue.map((item) => (item.status === "done" ? 100 : item.progress)),
@@ -151,7 +173,7 @@ export function UploadProgressPanel() {
     : 0;
 
   const handleClose = () => {
-    const hasActive = activeCount > 0;
+    const hasActive = activeCount > 0 || pendingUploads > 0;
     clearQueue();
     clearFinishedDownloads();
     if (!hasActive) setIsVisible(false);
@@ -193,7 +215,9 @@ export function UploadProgressPanel() {
                   ? `${activeCount} active${pendingUploads > 0 ? ` · ${pendingUploads} queued` : ""}`
                   : errorCount > 0
                     ? t("transfers.failed", { count: errorCount })
-                    : t("transfers.complete", { count: doneCount })}
+                    : doneCount === 0 && cancelledCount > 0
+                      ? t("upload.cancelled")
+                      : t("transfers.complete", { count: doneCount })}
               </span>
             </div>
             {activeCount > 0 && (
@@ -434,6 +458,22 @@ export function UploadProgressPanel() {
                     </span>
                   )}
 
+                  {item.status === "conflict" && (
+                    <span className="text-[10px] text-amber-700 dark:text-amber-300 font-medium bg-amber-50 dark:bg-amber-500/10 border border-amber-200/70 dark:border-amber-400/20 px-2 py-0.5 rounded-full">
+                      {t("upload.conflict")}
+                    </span>
+                  )}
+                  {item.status === "paused" && (
+                    <span className="text-[10px] text-[#444746] dark:text-[#c4c7c5] font-medium bg-[#f0f4f9] dark:bg-[#161719] border dark:border-white/[0.04] px-2 py-0.5 rounded-full">
+                      {t("upload.paused")}
+                    </span>
+                  )}
+                  {item.status === "cancelled" && (
+                    <span className="text-[10px] text-[#747775] dark:text-[#8e918f] font-medium bg-[#f0f4f9] dark:bg-[#161719] border dark:border-white/[0.04] px-2 py-0.5 rounded-full">
+                      {t("upload.cancelled")}
+                    </span>
+                  )}
+
                   {item.status === "error" && (
                     <button
                       onClick={() => retryUploadItem(item.id)}
@@ -444,11 +484,44 @@ export function UploadProgressPanel() {
                     </button>
                   )}
 
-                  {item.status !== "uploading" && (
+                  {(item.status === "uploading" || item.status === "pending") && (
+                    <button
+                      onClick={() => pauseUploadItem(item.id)}
+                      className="text-[#0b57d0] dark:text-[#a8c7fa] hover:text-[#0842a0] dark:hover:text-[#d3e3fd] p-1 rounded cursor-pointer min-h-[28px] min-w-[28px] flex items-center justify-center"
+                      title={t("upload.pause")}
+                      aria-label={t("upload.pause")}
+                    >
+                      <Pause className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+
+                  {item.status === "paused" && (
+                    <button
+                      onClick={() => resumeUploadItem(item.id)}
+                      className="text-[#0b57d0] dark:text-[#a8c7fa] hover:text-[#0842a0] dark:hover:text-[#d3e3fd] p-1 rounded cursor-pointer min-h-[28px] min-w-[28px] flex items-center justify-center"
+                      title={t("upload.resume")}
+                      aria-label={t("upload.resume")}
+                    >
+                      <Play className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+
+                  {(item.status === "uploading" || item.status === "pending" || item.status === "paused" || item.status === "conflict") && (
+                    <button
+                      onClick={() => cancelUploadItem(item.id)}
+                      className="text-[#747775] hover:text-[#1f1f1f] dark:hover:text-white p-1 rounded cursor-pointer min-h-[28px] min-w-[28px] flex items-center justify-center"
+                      title={t("upload.cancel")}
+                      aria-label={t("upload.cancel")}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+
+                  {(item.status === "done" || item.status === "error" || item.status === "cancelled") && (
                     <button
                       onClick={() => removeFromQueue(item.id)}
                       className="text-[#747775] hover:text-[#1f1f1f] dark:hover:text-white p-1 rounded cursor-pointer min-h-[28px] min-w-[28px] flex items-center justify-center"
-                      title={t("upload.remove") || "Remove"}
+                      title={t("upload.remove")}
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -484,11 +557,57 @@ export function UploadProgressPanel() {
                 )}
               </div>
 
-              {item.status === "uploading" && (
+              {(item.status === "uploading" || item.status === "paused") && (
                 <Progress
                   value={item.progress}
                   className="h-1 bg-slate-100 dark:bg-[#161719] text-[#0b57d0] [&>div]:bg-[#0b57d0] dark:[&>div]:bg-[#a8c7fa] rounded-full"
                 />
+              )}
+
+              {item.status === "conflict" && (
+                <div
+                  role="alertdialog"
+                  aria-label={t("upload.conflictTitle")}
+                  className="mt-1 rounded-xl border border-amber-300/70 dark:border-amber-400/25 bg-amber-50/80 dark:bg-amber-500/[0.06] p-3 space-y-2"
+                >
+                  <div className="text-[11px] leading-snug text-[#3c4043] dark:text-[#e3e3e3]">
+                    {t("upload.conflictMessage", {
+                      name: item.conflict?.existingName || item.name,
+                      defaultValue: `"${item.conflict?.existingName || item.name}" already exists in this folder.`,
+                    })}
+                    {item.conflict?.existingSize ? (
+                      <span className="block mt-0.5 text-[10px] text-[#747775] dark:text-[#8e918f]">
+                        {formatBytes(item.conflict.existingSize)}
+                        {item.conflict.existingUploadedAt
+                          ? ` · ${new Date(item.conflict.existingUploadedAt).toLocaleDateString()}`
+                          : ""}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => resolveUploadConflict(item.id, "cancel")}
+                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-slate-300 dark:border-white/10 text-[#444746] dark:text-[#c4c7c5] hover:bg-white dark:hover:bg-white/[0.06] cursor-pointer"
+                    >
+                      {t("upload.cancel")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => resolveUploadConflict(item.id, "keep_both")}
+                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-[#0b57d0]/30 text-[#0b57d0] dark:text-[#a8c7fa] hover:bg-[#0b57d0]/5 cursor-pointer"
+                    >
+                      {t("upload.keepBoth")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => resolveUploadConflict(item.id, "overwrite")}
+                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-[#0b57d0] dark:bg-[#a8c7fa] text-white dark:text-[#062e6f] hover:bg-[#0842a0] dark:hover:bg-[#d3e3fd] cursor-pointer"
+                    >
+                      {t("upload.overwrite")}
+                    </button>
+                  </div>
+                </div>
               )}
             </div>
           ))}

@@ -26,6 +26,9 @@ import {
   Calendar,
   HardDrive,
   Share2,
+  Tag,
+  Palette,
+  Bookmark,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -42,7 +45,7 @@ import {
   normalizeFolderFullPath,
   normalizeFolderPath,
 } from "@/lib/utils";
-import { TeleFile } from "@/lib/types";
+import { FileColorLabel, TeleFile } from "@/lib/types";
 import { useFileStore } from "@/stores/fileStore";
 import { useUIStore } from "@/stores/uiStore";
 import { useFileActions } from "@/hooks/useFileActions";
@@ -52,6 +55,8 @@ import { FileContextMenu } from "./FileContextMenu";
 import { FileActionsMenu } from "./FileActionsMenu";
 import { FileInfoDialog } from "./FileInfoDialog";
 import { ShareFileDialog } from "./ShareFileDialog";
+import { FileTagsDialog } from "./FileTagsDialog";
+import { VersionHistoryDialog } from "./VersionHistoryDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -92,6 +97,26 @@ import {
 // Utility: human-readable file size (fast arithmetic loop, avoids Math.log)
 // ---------------------------------------------------------------------------
 const FILE_SIZE_UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
+
+const COLOR_LABEL_DOT: Record<FileColorLabel, string> = {
+  red: "bg-red-500",
+  orange: "bg-orange-500",
+  yellow: "bg-yellow-400",
+  green: "bg-emerald-500",
+  blue: "bg-blue-500",
+  purple: "bg-violet-500",
+  gray: "bg-slate-400",
+};
+
+const COLOR_LABEL_OPTIONS: Array<{ value: FileColorLabel; label: string }> = [
+  { value: "red", label: "Red" },
+  { value: "orange", label: "Orange" },
+  { value: "yellow", label: "Yellow" },
+  { value: "green", label: "Green" },
+  { value: "blue", label: "Blue" },
+  { value: "purple", label: "Purple" },
+  { value: "gray", label: "Gray" },
+];
 
 export function formatFileSize(bytes: unknown): string {
   const n = Number(bytes);
@@ -325,6 +350,9 @@ interface FolderGridCardProps {
   onUnarchive: (file: TeleFile) => void;
   onGetInfo: (file: TeleFile) => void;
   onShare?: (file: TeleFile) => void;
+  onCopy?: (file: TeleFile) => void;
+  onEditTags?: (file: TeleFile) => void;
+  onShowVersions?: (file: TeleFile) => void;
 }
 
 const FolderGridCard = React.memo(function FolderGridCard({
@@ -351,6 +379,9 @@ const FolderGridCard = React.memo(function FolderGridCard({
   onUnarchive,
   onGetInfo,
   onShare,
+  onCopy,
+  onEditTags,
+  onShowVersions,
 }: FolderGridCardProps) {
   return (
     <FileContextMenu
@@ -366,6 +397,9 @@ const FolderGridCard = React.memo(function FolderGridCard({
       onUnarchive={onUnarchive}
       onGetInfo={onGetInfo}
               onShare={onShare}
+      onCopy={onCopy}
+      onEditTags={onEditTags}
+      onShowVersions={onShowVersions}
     >
       <div
         onClick={(e) => onItemClick(e, folder)}
@@ -401,6 +435,12 @@ const FolderGridCard = React.memo(function FolderGridCard({
                 : "text-[#0b57d0]/85 dark:text-[#a8c7fa]/90 [filter:drop-shadow(0_1px_1.5px_rgba(11,87,208,0.22))]"
             )}
           />
+          {folder.colorLabel && (
+            <span
+              className={cn("h-2 w-2 rounded-full shrink-0", COLOR_LABEL_DOT[folder.colorLabel])}
+              aria-label={folder.colorLabel}
+            />
+          )}
           <span className="text-xs sm:text-sm font-medium truncate">
             {folder.name}
           </span>
@@ -426,6 +466,9 @@ const FolderGridCard = React.memo(function FolderGridCard({
             onUnarchive={onUnarchive}
             onGetInfo={onGetInfo}
               onShare={onShare}
+              onCopy={onCopy}
+              onEditTags={onEditTags}
+              onShowVersions={onShowVersions}
           />
         </div>
       </div>
@@ -462,6 +505,9 @@ interface FileGridCardProps {
   onOfflineToggle?: (file: TeleFile) => void;
   onGetInfo: (file: TeleFile) => void;
   onShare?: (file: TeleFile) => void;
+  onCopy?: (file: TeleFile) => void;
+  onEditTags?: (file: TeleFile) => void;
+  onShowVersions?: (file: TeleFile) => void;
 }
 
 const FileGridCard = React.memo(function FileGridCard({
@@ -493,6 +539,9 @@ const FileGridCard = React.memo(function FileGridCard({
   onOfflineToggle,
   onGetInfo,
   onShare,
+  onCopy,
+  onEditTags,
+  onShowVersions,
 }: FileGridCardProps) {
   return (
     <FileContextMenu
@@ -510,6 +559,9 @@ const FileGridCard = React.memo(function FileGridCard({
       onOfflineToggle={onOfflineToggle}
       onGetInfo={onGetInfo}
               onShare={onShare}
+      onCopy={onCopy}
+      onEditTags={onEditTags}
+      onShowVersions={onShowVersions}
     >
       <div
         onClick={(e) => onItemClick(e, file)}
@@ -531,6 +583,12 @@ const FileGridCard = React.memo(function FileGridCard({
         <div className="flex items-center justify-between gap-1.5 px-3 pt-2.5 pb-1.5 shrink-0">
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 pointer-events-none">
             <FileIcon name={file.name} mime={file.mime} size="sm" bare className="shrink-0" />
+            {file.colorLabel && (
+              <span
+                className={cn("h-2 w-2 rounded-full shrink-0", COLOR_LABEL_DOT[file.colorLabel])}
+                aria-label={file.colorLabel}
+              />
+            )}
             <p className="text-[11px] sm:text-xs font-medium text-[#1f1f1f] dark:text-[#e3e3e3] truncate">
               {file.name}
             </p>
@@ -558,6 +616,9 @@ const FileGridCard = React.memo(function FileGridCard({
               onOfflineToggle={onOfflineToggle}
               onGetInfo={onGetInfo}
               onShare={onShare}
+              onCopy={onCopy}
+              onEditTags={onEditTags}
+              onShowVersions={onShowVersions}
             />
           </div>
         </div>
@@ -649,6 +710,9 @@ interface FileListRowProps {
   onOfflineToggle?: (file: TeleFile) => void;
   onGetInfo: (file: TeleFile) => void;
   onShare?: (file: TeleFile) => void;
+  onCopy?: (file: TeleFile) => void;
+  onEditTags?: (file: TeleFile) => void;
+  onShowVersions?: (file: TeleFile) => void;
 }
 
 const FileListRow = React.memo(function FileListRow({
@@ -682,6 +746,9 @@ const FileListRow = React.memo(function FileListRow({
   onOfflineToggle,
   onGetInfo,
   onShare,
+  onCopy,
+  onEditTags,
+  onShowVersions,
 }: FileListRowProps) {
   return (
     <FileContextMenu
@@ -699,6 +766,9 @@ const FileListRow = React.memo(function FileListRow({
       onOfflineToggle={onOfflineToggle}
       onGetInfo={onGetInfo}
               onShare={onShare}
+      onCopy={onCopy}
+      onEditTags={onEditTags}
+      onShowVersions={onShowVersions}
     >
       <tr
         onClick={(e) => onItemClick(e, file)}
@@ -730,12 +800,25 @@ const FileListRow = React.memo(function FileListRow({
             <FileIcon name={file.name} mime={file.mime} size="sm" className="shrink-0" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 min-w-0">
+                {file.colorLabel && (
+                  <span
+                    className={cn("h-2 w-2 rounded-full shrink-0", COLOR_LABEL_DOT[file.colorLabel])}
+                    aria-label={file.colorLabel}
+                  />
+                )}
                 <span
                   className="font-medium text-left line-clamp-2 sm:line-clamp-1 break-words sm:truncate min-w-0 flex-1"
                   title={file.name}
                 >
                   {file.name}
                 </span>
+                {file.tags && file.tags.length > 0 && (
+                  <span className="hidden sm:inline-flex items-center gap-1 shrink-0 text-[10px] font-normal text-[#0b57d0] dark:text-[#a8c7fa] bg-[#e8f0fe] dark:bg-[#1f2a3a] px-1.5 py-0.5 rounded-full max-w-[120px] truncate">
+                    <Tag className="h-2.5 w-2.5" />
+                    {file.tags.slice(0, 2).join(", ")}
+                    {file.tags.length > 2 ? ` +${file.tags.length - 2}` : ""}
+                  </span>
+                )}
                 {file.starred && (
                   <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400 shrink-0 ml-0.5" />
                 )}
@@ -776,6 +859,9 @@ const FileListRow = React.memo(function FileListRow({
               onOfflineToggle={onOfflineToggle}
               onGetInfo={onGetInfo}
               onShare={onShare}
+              onCopy={onCopy}
+              onEditTags={onEditTags}
+              onShowVersions={onShowVersions}
             />
           </div>
         </td>
@@ -818,6 +904,9 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
     setSortBy,
     filterType,
     setFilterType,
+    savedFilters,
+    addSavedFilter,
+    removeSavedFilter,
   } = useUIStore();
   const {
     createFolder,
@@ -835,6 +924,7 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
     deleteMultiplePermanently,
     toggleOffline,
     moveMultipleFilesOrFolders,
+    copyFiles,
   } = useFileActions();
 
   const { isCompact: isMobile, isTouchInput } = useViewportLayout();
@@ -843,6 +933,8 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
   const [mobileContextFile, setMobileContextFile] = useState<TeleFile | null>(null);
   const [dateRangeFilter, setDateRangeFilter] = useState<DateRangeFilter>("all");
   const [sizeRangeFilter, setSizeRangeFilter] = useState<SizeRangeFilter>("all");
+  const [tagFilter, setTagFilter] = useState<string>("");
+  const [colorFilter, setColorFilter] = useState<FileColorLabel | "">("");
 
   const {
     dragOverId,
@@ -875,6 +967,8 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
   const [deleteTarget, setDeleteTarget] = useState<TeleFile | null>(null);
   const [infoTarget, setInfoTarget] = useState<TeleFile | null>(null);
   const [shareTarget, setShareTarget] = useState<TeleFile | null>(null);
+  const [tagsTarget, setTagsTarget] = useState<TeleFile | null>(null);
+  const [versionsTarget, setVersionsTarget] = useState<TeleFile | null>(null);
   const [bulkDeleteDialogOpen, setBulkDeleteDialogOpen] = useState(false);
   const [thumbUrls, setThumbUrls] = useState<Record<string, string>>({});
   const [failedThumbSrcs, setFailedThumbSrcs] = useState<Record<string, string>>({});
@@ -1173,10 +1267,20 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
       });
     }
 
+    let labelFiltered = filtered;
+    if (tagFilter) {
+      const needle = tagFilter.toLowerCase();
+      labelFiltered = labelFiltered.filter((f) =>
+        (f.tags ?? []).some((tag) => tag.toLowerCase() === needle)
+      );
+    }
+    if (colorFilter) {
+      labelFiltered = labelFiltered.filter((f) => f.colorLabel === colorFilter);
+    }
     const visibleFiles =
       filterType === "All"
-        ? filtered
-        : filtered.filter((f) => !isDirectory(f) && getFileCategory(f.name, f.mime) === filterType);
+        ? labelFiltered
+        : labelFiltered.filter((f) => !isDirectory(f) && getFileCategory(f.name, f.mime) === filterType);
 
     visibleFiles.sort((a, b) => {
       const aIsDir = isDirectory(a);
@@ -1209,7 +1313,39 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
       folders: nextFolders,
       regularFiles: nextRegularFiles,
     };
-  }, [dedupedActiveFiles, activeSortBy, filterType, dateRangeFilter, sizeRangeFilter, indexedFiles, mode, searchQuery]);
+  }, [dedupedActiveFiles, activeSortBy, filterType, dateRangeFilter, sizeRangeFilter, tagFilter, colorFilter, indexedFiles, mode, searchQuery]);
+
+  const availableTags = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const file of dedupedActiveFiles) {
+      for (const tag of file.tags ?? []) {
+        const key = tag.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        list.push(tag);
+      }
+    }
+    return list.sort((a, b) => a.localeCompare(b));
+  }, [dedupedActiveFiles]);
+
+  const handleCopyFile = useCallback((file: TeleFile) => {
+    void copyFiles([file.id]);
+  }, [copyFiles]);
+
+  const applySavedFilter = useCallback((filter: {
+    filterType?: string;
+    dateRange?: string;
+    sizeRange?: string;
+    tag?: string;
+    colorLabel?: string;
+  }) => {
+    setFilterType(filter.filterType || "All");
+    setDateRangeFilter((filter.dateRange as DateRangeFilter) || "all");
+    setSizeRangeFilter((filter.sizeRange as SizeRangeFilter) || "all");
+    setTagFilter(filter.tag || "");
+    setColorFilter((filter.colorLabel as FileColorLabel) || "");
+  }, [setFilterType]);
 
   // Keep total display count ref fresh for the bounded scroll handler
   const totalDisplayCount =
@@ -2056,12 +2192,175 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {(dateRangeFilter !== "all" || sizeRangeFilter !== "all") && (
+          {/* Tag Filter */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label={t("browser.filters.tagLabel", "Filter by tag")}
+                className={cn(
+                  "px-2.5 py-1.5 sm:px-3 text-xs font-medium rounded-lg border transition-all duration-150 cursor-pointer whitespace-nowrap active:scale-95 inline-flex items-center gap-1.5 shrink-0 outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B57D0]/50 dark:focus-visible:ring-[#8ab4f8]/50 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                  tagFilter
+                    ? "bg-[#c2e7ff] text-[#001d35] border-transparent font-semibold dark:bg-[#004a77] dark:text-[#c2e7ff] shadow-xs"
+                    : "bg-white dark:bg-[#161719] border-slate-300/70 dark:border-white/[0.04] text-[#444746] dark:text-[#c4c7c5] hover:bg-[#f0f4f9] dark:hover:bg-[#1f2124] hover:text-[#1f1f1f] dark:hover:text-[#e3e3e3]"
+                )}
+              >
+                <Tag className="h-3.5 w-3.5" />
+                <span>{tagFilter || t("browser.filters.anyTag", "Any tag")}</span>
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-44 rounded-xl p-1 max-h-64 overflow-y-auto">
+              <DropdownMenuItem
+                onClick={() => setTagFilter("")}
+                className="text-xs rounded-lg cursor-pointer flex items-center justify-between"
+              >
+                <span>{t("browser.filters.anyTag", "Any tag")}</span>
+                {!tagFilter && <Check className="h-3.5 w-3.5" />}
+              </DropdownMenuItem>
+              {availableTags.length === 0 && (
+                <div className="px-3 py-2 text-[11px] text-[#747775] dark:text-[#8e918f]">
+                  {t("browser.filters.noTags", "No tags yet")}
+                </div>
+              )}
+              {availableTags.map((tag) => (
+                <DropdownMenuItem
+                  key={tag}
+                  onClick={() => setTagFilter(tag)}
+                  className="text-xs rounded-lg cursor-pointer flex items-center justify-between"
+                >
+                  <span className="truncate">{tag}</span>
+                  {tagFilter === tag && <Check className="h-3.5 w-3.5 shrink-0" />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {/* Color Label Filter */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label={t("browser.filters.colorLabel", "Filter by color label")}
+                className={cn(
+                  "px-2.5 py-1.5 sm:px-3 text-xs font-medium rounded-lg border transition-all duration-150 cursor-pointer whitespace-nowrap active:scale-95 inline-flex items-center gap-1.5 shrink-0 outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B57D0]/50 dark:focus-visible:ring-[#8ab4f8]/50 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                  colorFilter
+                    ? "bg-[#c2e7ff] text-[#001d35] border-transparent font-semibold dark:bg-[#004a77] dark:text-[#c2e7ff] shadow-xs"
+                    : "bg-white dark:bg-[#161719] border-slate-300/70 dark:border-white/[0.04] text-[#444746] dark:text-[#c4c7c5] hover:bg-[#f0f4f9] dark:hover:bg-[#1f2124] hover:text-[#1f1f1f] dark:hover:text-[#e3e3e3]"
+                )}
+              >
+                <Palette className="h-3.5 w-3.5" />
+                <span>
+                  {colorFilter
+                    ? COLOR_LABEL_OPTIONS.find((c) => c.value === colorFilter)?.label || colorFilter
+                    : t("browser.filters.anyColor", "Any color")}
+                </span>
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-40 rounded-xl p-1">
+              <DropdownMenuItem
+                onClick={() => setColorFilter("")}
+                className="text-xs rounded-lg cursor-pointer flex items-center justify-between"
+              >
+                <span>{t("browser.filters.anyColor", "Any color")}</span>
+                {!colorFilter && <Check className="h-3.5 w-3.5" />}
+              </DropdownMenuItem>
+              {COLOR_LABEL_OPTIONS.map((option) => (
+                <DropdownMenuItem
+                  key={option.value}
+                  onClick={() => setColorFilter(option.value)}
+                  className="text-xs rounded-lg cursor-pointer flex items-center justify-between"
+                >
+                  <span className="flex items-center gap-2">
+                    <span className={cn("h-3 w-3 rounded-full", COLOR_LABEL_DOT[option.value])} />
+                    {option.label}
+                  </span>
+                  {colorFilter === option.value && <Check className="h-3.5 w-3.5" />}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {/* Saved Filters */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label={t("browser.filters.savedLabel", "Saved filters")}
+                className={cn(
+                  "px-2.5 py-1.5 sm:px-3 text-xs font-medium rounded-lg border transition-all duration-150 cursor-pointer whitespace-nowrap active:scale-95 inline-flex items-center gap-1.5 shrink-0 outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B57D0]/50 dark:focus-visible:ring-[#8ab4f8]/50 focus-visible:ring-offset-1 focus-visible:ring-offset-background",
+                  "bg-white dark:bg-[#161719] border-slate-300/70 dark:border-white/[0.04] text-[#444746] dark:text-[#c4c7c5] hover:bg-[#f0f4f9] dark:hover:bg-[#1f2124] hover:text-[#1f1f1f] dark:hover:text-[#e3e3e3]"
+                )}
+              >
+                <Bookmark className="h-3.5 w-3.5" />
+                <span>{t("browser.filters.saved", "Saved")}</span>
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-56 rounded-xl p-1">
+              <DropdownMenuItem
+                onClick={() => {
+                  const suggested = [filterType !== "All" ? filterType : "", tagFilter, colorFilter]
+                    .filter(Boolean)
+                    .join(" · ") || "Filter";
+                  const name = window.prompt(
+                    t("browser.filters.savePrompt", "Name this filter"),
+                    suggested
+                  );
+                  if (name && name.trim()) {
+                    addSavedFilter({
+                      name: name.trim().slice(0, 40),
+                      filterType,
+                      dateRange: dateRangeFilter,
+                      sizeRange: sizeRangeFilter,
+                      tag: tagFilter || undefined,
+                      colorLabel: colorFilter || undefined,
+                    });
+                  }
+                }}
+                className="text-xs rounded-lg cursor-pointer font-medium text-[#0b57d0] dark:text-[#a8c7fa]"
+              >
+                <Bookmark className="h-3.5 w-3.5 mr-2" />
+                {t("browser.filters.saveCurrent", "Save current filters")}
+              </DropdownMenuItem>
+              {savedFilters.length > 0 && (
+                <div className="my-1 h-px bg-slate-200/70 dark:bg-white/[0.06]" />
+              )}
+              {savedFilters.length === 0 ? (
+                <div className="px-3 py-2 text-[11px] text-[#747775] dark:text-[#8e918f]">
+                  {t("browser.filters.noSaved", "No saved filters yet")}
+                </div>
+              ) : (
+                savedFilters.map((saved) => (
+                  <DropdownMenuItem
+                    key={saved.id}
+                    onClick={() => applySavedFilter(saved)}
+                    className="text-xs rounded-lg cursor-pointer flex items-center justify-between gap-2"
+                  >
+                    <span className="truncate">{saved.name}</span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeSavedFilter(saved.id);
+                      }}
+                      className="text-[#747775] hover:text-red-500 p-0.5 cursor-pointer"
+                      aria-label="Delete saved filter"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </DropdownMenuItem>
+                ))
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {(dateRangeFilter !== "all" || sizeRangeFilter !== "all" || tagFilter || colorFilter) && (
             <button
               type="button"
               onClick={() => {
                 setDateRangeFilter("all");
                 setSizeRangeFilter("all");
+                setTagFilter("");
+                setColorFilter("");
               }}
               aria-label={t("browser.filters.clear", "Clear filters")}
               className="px-2 py-1.5 text-xs font-medium rounded-lg text-[#0b57d0] dark:text-[#a8c7fa] hover:bg-[#f0f4f9] dark:hover:bg-[#1f2124] cursor-pointer whitespace-nowrap inline-flex items-center gap-1 shrink-0"
@@ -2222,7 +2521,10 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
                       onArchive={archiveFile}
                       onUnarchive={unarchiveFile}
                       onGetInfo={setInfoTarget}
-                onShare={setShareTarget}
+                      onShare={setShareTarget}
+                      onCopy={handleCopyFile}
+                      onEditTags={setTagsTarget}
+                      onShowVersions={setVersionsTarget}
                     />
                   );
                 })}
@@ -2278,7 +2580,10 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
                       onUnarchive={unarchiveFile}
                       onOfflineToggle={toggleOffline}
                       onGetInfo={setInfoTarget}
-                onShare={setShareTarget}
+                      onShare={setShareTarget}
+                      onCopy={handleCopyFile}
+                      onEditTags={setTagsTarget}
+                      onShowVersions={setVersionsTarget}
                     />
                   );
                 })}
@@ -2373,7 +2678,10 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
                     onUnarchive={unarchiveFile}
                     onOfflineToggle={toggleOffline}
                     onGetInfo={setInfoTarget}
-                onShare={setShareTarget}
+                    onShare={setShareTarget}
+                    onCopy={handleCopyFile}
+                    onEditTags={setTagsTarget}
+                    onShowVersions={setVersionsTarget}
                   />
                 );
               })}
@@ -2875,6 +3183,20 @@ export function FileBrowser({ folderPath = "/", mode = "drive", searchQuery = ""
         open={shareTarget !== null}
         onOpenChange={(open) => {
           if (!open) setShareTarget(null);
+        }}
+      />
+      <FileTagsDialog
+        file={tagsTarget}
+        open={tagsTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setTagsTarget(null);
+        }}
+      />
+      <VersionHistoryDialog
+        file={versionsTarget}
+        open={versionsTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setVersionsTarget(null);
         }}
       />
     </div>

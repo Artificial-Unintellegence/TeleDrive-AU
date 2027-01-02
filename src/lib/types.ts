@@ -33,6 +33,46 @@ export interface RemoteVaultMetadata {
   updatedAt: number;
 }
 
+export type FileColorLabel =
+  | "red"
+  | "orange"
+  | "yellow"
+  | "green"
+  | "blue"
+  | "purple"
+  | "gray";
+
+/** A previous Telegram message snapshot kept when a file is overwritten. */
+export interface TeleFileVersion {
+  messageId: number;
+  channelId: string;
+  size: number;
+  uploadedAt: number;
+  name?: string;
+  mime?: string;
+  hash?: string;
+  segments?: TeleFileSegment[];
+  enc?: TeleFileEncryption;
+}
+
+export interface FileShareLink {
+  id: string;
+  fileId: string;
+  fileName: string;
+  kind: "file" | "folder";
+  url: string;
+  outboxChannelId: string;
+  outboxMessageId: number;
+  outboxMessageIds: number[];
+  username: string;
+  createdAt: number;
+  expiresAt?: number;
+  password?: string;
+  note?: string;
+  itemCount?: number;
+  hasEncryption?: boolean;
+}
+
 export interface TeleFile {
   id: string;
   name: string;
@@ -50,12 +90,20 @@ export interface TeleFile {
   enc?: TeleFileEncryption;
   starred?: boolean;
   trashed?: boolean;
+  /** Timestamp (ms) when the item was moved to trash, used for auto-purge. */
+  trashedAt?: number;
   archived?: boolean;
   lastOpenedAt?: number;
   thumbnailUrl?: string;
   offline?: boolean;
   /** Media duration in seconds for audio/video items imported from Telegram chats. */
   duration?: number;
+  /** Free-form user tags for organization/filtering. */
+  tags?: string[];
+  /** Optional color label shown in file browsers. */
+  colorLabel?: FileColorLabel;
+  /** Earlier snapshots of this file, kept when an upload overwrites it. */
+  versions?: TeleFileVersion[];
 }
 
 export interface SelectedFile {
@@ -66,12 +114,19 @@ export interface SelectedFile {
   type: string;
 }
 
+export interface UploadConflictInfo {
+  existingFileId: string;
+  existingName: string;
+  existingSize: number;
+  existingUploadedAt?: number;
+}
+
 export interface UploadItem {
   id: string;
   name: string;
   size: number;
   progress: number;
-  status: 'pending' | 'uploading' | 'done' | 'error';
+  status: 'pending' | 'uploading' | 'paused' | 'conflict' | 'done' | 'error' | 'cancelled';
   file?: SelectedFile | File;
   folderPath?: string;
   error?: string;
@@ -83,4 +138,12 @@ export interface UploadItem {
   uploadedBytes?: number;
   startedAt?: number;
   completedAt?: number;
+  /** Present while a same-name file exists in the destination folder. */
+  conflict?: UploadConflictInfo;
+  /** User resolution chosen for a conflict (`overwrite` or `keep_both`). */
+  conflictAction?: "overwrite" | "keep_both";
+  /** Target file id replaced when the user chooses overwrite. */
+  conflictTargetId?: string;
+  /** Stable checkpoint key used to resume/pause this upload. */
+  checkpointKey?: string;
 }

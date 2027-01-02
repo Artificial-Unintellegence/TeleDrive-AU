@@ -69,6 +69,14 @@
       "disconnectFailed": "Failed to disconnect account.",
       "channelReset": "Storage channel reset. Restart the app to re-map it.",
       "channelResetFailed": "Failed to reset storage channel."
+    },
+    "accounts": {
+      "title": "Accounts",
+      "description": "Switch between saved Telegram accounts without signing in again.",
+      "add": "Add account",
+      "switch": "Switch",
+      "switching": "Switching…",
+      "remove": "Remove account"
     }
   },
   "backup": {
@@ -288,6 +296,14 @@
       "syncNow": "Sync now",
       "syncedChanges": "Synced changes",
       "upToDate": "Up to date"
+    },
+    "trashPurge": {
+      "title": "Trash auto-purge",
+      "description": "Automatically permanently delete items that have been in Trash longer than the retention period. Set to 0 to keep trashed items until you delete them manually.",
+      "never": "Never",
+      "days": "{{days}} days",
+      "customLabel": "Custom retention days",
+      "apply": "Apply"
     }
   },
   "about": {
@@ -472,6 +488,15 @@
       "startMinimizedEnabled": "TeleDrive will start minimized in the system tray.",
       "startMinimizedDisabled": "TeleDrive will open the main window on startup.",
       "startMinimizedFailed": "Could not update startup window setting."
+    },
+    "notifications": {
+      "title": "Background upload notifications",
+      "description": "Show a system notification when an upload finishes or fails while TeleDrive is in the background.",
+      "unsupported": "Desktop notifications are not supported in this environment.",
+      "denied": "Notifications are blocked. Allow them in your system or browser settings.",
+      "enabledToast": "Background upload notifications enabled.",
+      "disabledToast": "Background upload notifications disabled.",
+      "blockedHint": "System notifications are currently blocked for TeleDrive."
     }
   },
   "network": {

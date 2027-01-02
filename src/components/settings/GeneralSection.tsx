@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { Minimize2, Power, SlidersHorizontal } from "lucide-react";
+import { Bell, Minimize2, Power, SlidersHorizontal } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { logger } from "@/lib/logger";
+import { useUIStore } from "@/stores/uiStore";
+import {
+  requestNotificationPermission,
+} from "@/lib/notifications/notifications";
 import { isTauriRuntime } from "@/lib/runtime/bridge";
 import {
   getDesktopStartupSettings,
@@ -21,6 +25,11 @@ export default function GeneralSection() {
   });
   const [isLoading, setIsLoading] = useState(true);
   const [savingKey, setSavingKey] = useState<"launchAtLogin" | "startMinimizedToTray" | null>(null);
+  const notificationsEnabled = useUIStore((s) => s.notificationsEnabled);
+  const setNotificationsEnabled = useUIStore((s) => s.setNotificationsEnabled);
+  const [notificationPermission, setNotificationPermission] = useState<string>(
+    typeof Notification !== "undefined" ? Notification.permission : "unsupported"
+  );
 
   const syncSettings = useCallback(async (showSpinner = false) => {
     if (showSpinner) setIsLoading(true);
@@ -70,6 +79,45 @@ export default function GeneralSection() {
       if (unlistenFocus) unlistenFocus();
     };
   }, [syncSettings]);
+
+  const handleToggleNotifications = async () => {
+    const next = !notificationsEnabled;
+    if (next) {
+      const result = await requestNotificationPermission();
+      setNotificationPermission(result);
+      if (result === "unsupported") {
+        toast.error(
+          t(
+            "general.notifications.unsupported",
+            "Desktop notifications are not supported in this environment."
+          )
+        );
+        return;
+      }
+      if (result === "denied") {
+        toast.error(
+          t(
+            "general.notifications.denied",
+            "Notifications are blocked. Allow them in your system or browser settings."
+          )
+        );
+        return;
+      }
+      if (result !== "granted") return;
+    }
+    setNotificationsEnabled(next);
+    toast.success(
+      next
+        ? t(
+            "general.notifications.enabledToast",
+            "Background upload notifications enabled."
+          )
+        : t(
+            "general.notifications.disabledToast",
+            "Background upload notifications disabled."
+          )
+    );
+  };
 
   const handleToggleLaunchAtLogin = async () => {
     if (isLoading || savingKey !== null) return;
@@ -233,6 +281,62 @@ export default function GeneralSection() {
               </button>
             )}
           </div>
+        </div>
+      </div>
+
+      {/* Background Upload Notifications Card */}
+      <div className="p-6 border border-slate-200/90 dark:border-white/[0.08] rounded-2xl bg-white dark:bg-[#0c0d0f] shadow-xs space-y-4">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-start gap-3 min-w-0">
+            <div className="h-9 w-9 rounded-xl bg-[#0B57D0]/10 dark:bg-[#8ab4f8]/10 text-[#0B57D0] dark:text-[#8ab4f8] flex items-center justify-center shrink-0 mt-0.5">
+              <Bell className="h-4.5 w-4.5" />
+            </div>
+            <div className="space-y-0.5">
+              <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                {t(
+                  "general.notifications.title",
+                  "Background upload notifications"
+                )}
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                {t(
+                  "general.notifications.description",
+                  "Show a system notification when an upload finishes or fails while TeleDrive is in the background."
+                )}
+              </p>
+              {notificationPermission === "denied" && (
+                <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                  {t(
+                    "general.notifications.blockedHint",
+                    "System notifications are currently blocked for TeleDrive."
+                  )}
+                </p>
+              )}
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={notificationsEnabled}
+            aria-label={t(
+              "general.notifications.title",
+              "Background upload notifications"
+            )}
+            onClick={() => void handleToggleNotifications()}
+            className={cn(
+              "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden",
+              notificationsEnabled
+                ? "bg-[#0B57D0]"
+                : "bg-slate-300 dark:bg-white/20"
+            )}
+          >
+            <span
+              className={cn(
+                "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out",
+                notificationsEnabled ? "translate-x-5" : "translate-x-0"
+              )}
+            />
+          </button>
         </div>
       </div>
 

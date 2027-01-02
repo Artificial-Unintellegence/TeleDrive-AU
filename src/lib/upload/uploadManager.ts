@@ -21,7 +21,7 @@ import {
   isHashedUploadResult,
   uploadFileToTelegram,
 } from "../telegram/uploader";
-import { TeleFile, UploadItem } from "../types";
+import { TeleFile, TeleFileVersion, UploadItem } from "../types";
 import { normalizeFolderPath } from "../utils";
 import {
   joinVirtualFolderPath,
@@ -31,7 +31,11 @@ import {
   generateUploadThumbnail,
   seedThumbnailCache,
 } from "../files/thumbnails";
-import { buildUploadCheckpointKey } from "./uploadCheckpoints";
+import {
+  buildUploadCheckpointKey,
+  clearUploadCheckpoint,
+} from "./uploadCheckpoints";
+import { notifyUploadEvent } from "../notifications/notifications";
 import {
   cloneTelegramFileMessages,
   computeUploadSourceSha256,
@@ -135,7 +139,13 @@ export function scheduleUploadIndexSave(channelId: string, immediate = false): v
   };
 
   const { uploadQueue } = useFileStore.getState();
-  const hasMoreUploads = uploadQueue.some((i) => i.status === "uploading" || i.status === "pending");
+  const hasMoreUploads = uploadQueue.some(
+    (i) =>
+      i.status === "uploading" ||
+      i.status === "pending" ||
+      i.status === "paused" ||
+      i.status === "conflict"
+  );
 
   if (immediate || !hasMoreUploads) {
     runSave();
@@ -149,7 +159,11 @@ export function scheduleUploadIndexSave(channelId: string, immediate = false): v
  * Prevents race conditions where concurrent uploads finish around the same millisecond
  * and overwrite each other's optimistic state array.
  */
-async function commitUploadedFileToStore(channelId: string, newFile: TeleFile): Promise<TeleFile[]> {
+async function commitUploadedFileToStore(
+  channelId: string,
+  newFile: TeleFile,
+  overwriteTargetId?: string
+): Promise<TeleFile[]> {
   return new Promise<TeleFile[]>((resolve, reject) => {
     uploadCommitChain = uploadCommitChain
       .catch(() => {})
@@ -167,13 +181,61 @@ async function commitUploadedFileToStore(channelId: string, newFile: TeleFile): 
             }
           }
 
-          // Build optimistic state, avoiding duplicates by id and messageId
-          const baseFiles = existingFiles.filter(
-            (f) =>
-              f.id !== newFile.id &&
-              (!f.messageId || !newFile.messageId || Number(f.messageId) !== Number(newFile.messageId))
-          );
-          const rawFiles = [...baseFiles, newFile];
+          let baseFiles: TeleFile[];
+          let appendedEntry: TeleFile = newFile;
+          const overwriteTarget = overwriteTargetId
+            ? existingFiles.find((f) => f.id === overwriteTargetId)
+            : undefined;
+
+          if (overwriteTarget) {
+            // Snapshot the overwritten file's Telegram coordinates as a version
+            // and replace the logical entry in-place (keeping its id, tags,
+            // star, color label, etc.).
+            const priorVersion: TeleFileVersion = {
+              messageId: overwriteTarget.messageId,
+              channelId: overwriteTarget.channelId,
+              size: overwriteTarget.size,
+              uploadedAt: overwriteTarget.uploadedAt,
+              ...(overwriteTarget.name ? { name: overwriteTarget.name } : {}),
+              ...(overwriteTarget.mime ? { mime: overwriteTarget.mime } : {}),
+              ...(overwriteTarget.hash ? { hash: overwriteTarget.hash } : {}),
+              ...(overwriteTarget.segments
+                ? { segments: overwriteTarget.segments }
+                : {}),
+              ...(overwriteTarget.enc ? { enc: overwriteTarget.enc } : {}),
+            };
+            const updated: TeleFile = {
+              ...overwriteTarget,
+              name: newFile.name,
+              size: newFile.size,
+              mime: newFile.mime,
+              folderPath: newFile.folderPath,
+              messageId: newFile.messageId,
+              channelId: newFile.channelId,
+              uploadedAt: newFile.uploadedAt,
+              versions: [...(overwriteTarget.versions ?? []), priorVersion],
+            };
+            // Replace/clear content-specific fields from the old entry.
+            delete updated.hash;
+            delete updated.segments;
+            delete updated.enc;
+            delete updated.offline;
+            delete updated.thumbnailUrl;
+            delete updated.duration;
+            if (newFile.hash) updated.hash = newFile.hash;
+            if (newFile.segments) updated.segments = newFile.segments;
+            if (newFile.enc) updated.enc = newFile.enc;
+            appendedEntry = updated;
+            baseFiles = existingFiles.filter((f) => f.id !== overwriteTarget.id);
+          } else {
+            // Build optimistic state, avoiding duplicates by id and messageId
+            baseFiles = existingFiles.filter(
+              (f) =>
+                f.id !== newFile.id &&
+                (!f.messageId || !newFile.messageId || Number(f.messageId) !== Number(newFile.messageId))
+            );
+          }
+          const rawFiles = [...baseFiles, appendedEntry];
 
           // Reconstruct parent virtual folders dynamically for any user folder path so they exist in the file tree
           const { healedFiles } = reconstructMissingFolders(rawFiles, channelId);
@@ -235,6 +297,161 @@ function scheduleQueueRetry(delayMs = 5000): void {
     if (!useAuthStore.getState().isAuthenticated) return;
     void processQueue();
   }, delayMs);
+}
+
+const activeUploadControllers = new Map<string, AbortController>();
+
+function isDirectoryFile(file: Pick<TeleFile, "mime">): boolean {
+  return file.mime === "inode/directory" || file.mime === "application/x-directory";
+}
+
+/** Finds an existing active file in the destination folder with the same name. */
+export function findUploadNameConflict(
+  files: TeleFile[],
+  folderPath: string,
+  fileName: string,
+  excludeId?: string
+): TeleFile | null {
+  const targetFolder = normalizeFolderPath(folderPath);
+  for (const file of files) {
+    if (file.trashed || file.archived || isDirectoryFile(file)) continue;
+    if (excludeId && file.id === excludeId) continue;
+    if (normalizeFolderPath(file.folderPath) !== targetFolder) continue;
+    if (file.name === fileName) return file;
+  }
+  return null;
+}
+
+/** Produces a non-conflicting "name (1).ext" style filename in the folder. */
+export function generateUniqueFileName(
+  fileName: string,
+  folderPath: string,
+  files: TeleFile[]
+): string {
+  const dot = fileName.lastIndexOf(".");
+  const base = dot > 0 ? fileName.slice(0, dot) : fileName;
+  const ext = dot > 0 ? fileName.slice(dot) : "";
+  for (let i = 1; i < 10000; i++) {
+    const candidate = `${base} (${i})${ext}`;
+    if (!findUploadNameConflict(files, folderPath, candidate)) {
+      return candidate;
+    }
+  }
+  return `${base} (${Date.now()})${ext}`;
+}
+
+/**
+ * Pause an active or queued upload. Active transfers abort cooperatively and
+ * retain their checkpoint so Resuming picks up from the last acked part.
+ */
+export function pauseUploadItem(itemId: string): boolean {
+  const state = useFileStore.getState();
+  const item = state.uploadQueue.find((entry) => entry.id === itemId);
+  if (!item) return false;
+  if (item.status === "pending") {
+    state.updateQueueItem(itemId, { status: "paused", speed: undefined, eta: undefined });
+    return true;
+  }
+  if (item.status !== "uploading") return false;
+  state.updateQueueItem(itemId, {
+    status: "paused",
+    speed: undefined,
+    eta: undefined,
+    error: undefined,
+  });
+  activeUploadControllers.get(itemId)?.abort();
+  return true;
+}
+
+/** Resume a paused upload item and kick the queue processor. */
+export function resumeUploadItem(itemId: string): boolean {
+  const state = useFileStore.getState();
+  const item = state.uploadQueue.find((entry) => entry.id === itemId);
+  if (!item || item.status !== "paused") return false;
+  state.updateQueueItem(itemId, {
+    status: "pending",
+    error: undefined,
+    speed: undefined,
+    eta: undefined,
+  });
+  setTimeout(() => {
+    void processQueue();
+  }, 50);
+  return true;
+}
+
+/** Cancel an upload, aborting active network work and discarding its checkpoint. */
+export function cancelUploadItem(itemId: string): boolean {
+  const state = useFileStore.getState();
+  const item = state.uploadQueue.find((entry) => entry.id === itemId);
+  if (!item) return false;
+  activeUploadControllers.get(itemId)?.abort();
+  if (item.checkpointKey) {
+    clearUploadCheckpoint(item.checkpointKey);
+  }
+  state.updateQueueItem(itemId, {
+    status: "cancelled",
+    speed: undefined,
+    eta: undefined,
+    error: undefined,
+  });
+  setTimeout(() => {
+    void processQueue();
+  }, 50);
+  return true;
+}
+
+/**
+ * Resolve a same-name upload conflict:
+ *  - cancel: discard the queued upload
+ *  - overwrite: upload and replace the existing entry (preserving a version)
+ *  - keep_both: rename the incoming file and upload alongside the existing one
+ */
+export function resolveUploadConflict(
+  itemId: string,
+  action: "overwrite" | "keep_both" | "cancel"
+): boolean {
+  const state = useFileStore.getState();
+  const item = state.uploadQueue.find((entry) => entry.id === itemId);
+  if (!item || item.status !== "conflict") return false;
+  if (action === "cancel") {
+    state.updateQueueItem(itemId, {
+      status: "cancelled",
+      conflict: undefined,
+      error: undefined,
+    });
+    setTimeout(() => {
+      void processQueue();
+    }, 50);
+    return true;
+  }
+  if (action === "overwrite") {
+    state.updateQueueItem(itemId, {
+      status: "pending",
+      conflictAction: "overwrite",
+      conflictTargetId: item.conflict?.existingFileId,
+      conflict: undefined,
+      error: undefined,
+    });
+  } else {
+    const destinationFolder = normalizeFolderPath(item.folderPath);
+    const uniqueName = generateUniqueFileName(
+      item.name,
+      destinationFolder,
+      useFileStore.getState().files
+    );
+    state.updateQueueItem(itemId, {
+      status: "pending",
+      name: uniqueName,
+      conflictAction: "keep_both",
+      conflict: undefined,
+      error: undefined,
+    });
+  }
+  setTimeout(() => {
+    void processQueue();
+  }, 50);
+  return true;
 }
 
 /**
@@ -340,6 +557,9 @@ export async function processQueue(): Promise<void> {
     for (const item of itemsToStart) {
       // Run the upload task
       void (async () => {
+        const controller = new AbortController();
+        activeUploadControllers.set(item.id, controller);
+        let computedCheckpointKey: string | undefined;
         try {
           let fileSource: string | File;
 
@@ -355,6 +575,40 @@ export async function processQueue(): Promise<void> {
           }
 
           const destinationFolder = normalizeFolderPath(item.folderPath);
+
+          // Check for same-name conflict before doing any network work. Only
+          // the conflicting item pauses for a decision; other items keep going.
+          const liveState = useFileStore.getState();
+          const liveItem = liveState.uploadQueue.find((entry) => entry.id === item.id);
+          if (!liveItem || liveItem.status !== "uploading") return;
+          if (!liveItem.conflictAction && !liveItem.conflict) {
+            const existingConflict = findUploadNameConflict(
+              liveState.files,
+              destinationFolder,
+              liveItem.name
+            );
+            if (existingConflict) {
+              liveState.updateQueueItem(item.id, {
+                status: "conflict",
+                progress: 0,
+                uploadedBytes: 0,
+                speed: undefined,
+                eta: undefined,
+                error: undefined,
+                conflict: {
+                  existingFileId: existingConflict.id,
+                  existingName: existingConflict.name,
+                  existingSize: existingConflict.size,
+                  existingUploadedAt: existingConflict.uploadedAt,
+                },
+              });
+              return;
+            }
+          }
+          const overwriteTargetId =
+            liveItem.conflictAction === "overwrite" && liveItem.conflictTargetId
+              ? liveItem.conflictTargetId
+              : undefined;
 
           // Ensure Telegram client is connected before starting the upload
           const client = getClient();
@@ -420,7 +674,7 @@ export async function processQueue(): Promise<void> {
               shouldEncrypt
             );
 
-            if (match?.kind === "exact_in_folder") {
+            if (match?.kind === "exact_in_folder" && !overwriteTargetId) {
               updateQueueItem(item.id, { status: "done", progress: 100, completedAt: Date.now() });
               toast.info(
                 i18n.t("messages:upload.duplicateSkipped", {
@@ -474,6 +728,8 @@ export async function processQueue(): Promise<void> {
               size: item.size,
               sourceKey,
             });
+            computedCheckpointKey = checkpointKey;
+            useFileStore.getState().updateQueueItem(item.id, { checkpointKey });
             const wantHashInUpload =
               !preHash && item.size <= MANUAL_UPLOAD_HASH_CAP_BYTES;
 
@@ -542,6 +798,7 @@ export async function processQueue(): Promise<void> {
                 encryptionKey,
                 encryptionSaltB64,
                 anonymizedFileName: shouldEncrypt ? `${item.id}.tde` : undefined,
+                signal: controller.signal,
               }
             );
 
@@ -581,7 +838,11 @@ export async function processQueue(): Promise<void> {
           // a retry would upload the same bytes again.
           let optimisticFiles: TeleFile[] = [];
           try {
-            optimisticFiles = await commitUploadedFileToStore(activeChannelId, newFile);
+            optimisticFiles = await commitUploadedFileToStore(
+              activeChannelId,
+              newFile,
+              overwriteTargetId
+            );
           } catch (indexErr: any) {
             logger.error(`Store commit error for ${item.name}:`, indexErr);
             await invoke("log_vault_state", {
@@ -609,6 +870,7 @@ export async function processQueue(): Promise<void> {
           updateQueueItem(item.id, { status: "done", progress: 100, completedAt: Date.now() });
           useSupportStore.getState().incrementUploadCount();
           toast.success(i18n.t("messages:upload.success", { name: item.name }));
+          notifyUploadEvent("complete", item.name);
 
           await invoke("log_vault_state", {
             state: `UPLOAD_INDEX_OK name=${item.name} files=${optimisticFiles.length}`,
@@ -618,6 +880,22 @@ export async function processQueue(): Promise<void> {
             payload: { name: item.name, size: Number(newFile.size) || 0 },
           });
         } catch (err: any) {
+          const liveItem = useFileStore.getState().uploadQueue.find((entry) => entry.id === item.id);
+          const aborted = err?.name === "AbortError" || controller.signal.aborted;
+          if (aborted) {
+            if (liveItem?.status === "cancelled") {
+              const key = computedCheckpointKey || liveItem.checkpointKey;
+              if (key) clearUploadCheckpoint(key);
+            } else if (liveItem?.status === "uploading") {
+              updateQueueItem(item.id, {
+                status: "paused",
+                speed: undefined,
+                eta: undefined,
+                error: undefined,
+              });
+            }
+            return;
+          }
           logger.error(`Upload error for ${item.name}:`, err);
           await invoke("log_vault_state", {
             state: `UPLOAD_ERR: ${item.name} size=${item.size} err=${err?.message || JSON.stringify(err)}\nStack: ${err?.stack || "no_stack"}`
@@ -627,7 +905,9 @@ export async function processQueue(): Promise<void> {
             error: err.message || i18n.t("messages:upload.failedFallback"),
           });
           toast.error(i18n.t("messages:upload.failed", { name: item.name, message: err.message || i18n.t("messages:common.unknownError") }));
+          notifyUploadEvent("error", item.name, err?.message);
         } finally {
+          activeUploadControllers.delete(item.id);
           // Re-trigger processQueue to pull the next pending items
           void processQueue();
         }

@@ -185,6 +185,18 @@
     "expand": "Expand",
     "queued": "Queued",
     "remove": "Remove",
-    "retry": "Retry"
+    "retry": "Retry",
+    "conflictTitle": "File already exists",
+    "conflictMessage": "A file named \"{{name}}\" already exists in this folder.",
+    "overwrite": "Overwrite",
+    "keepBoth": "Keep both",
+    "cancel": "Cancel",
+    "pause": "Pause",
+    "resume": "Resume",
+    "paused": "Paused",
+    "cancelled": "Cancelled",
+    "conflict": "Conflict",
+    "copySuccess": "Copied \"{{name}}\"",
+    "copyFailed": "Could not copy \"{{name}}\""
   }
 }
