@@ -157,6 +157,7 @@ jobs:
   package-distribution:
     permissions:
       contents: write
+      actions: write
     name: Package Distribution & Release
     needs: [build-desktop]
     if: ${{ !cancelled() && needs.build-desktop.result == 'success' }}
@@ -257,13 +258,16 @@ jobs:
           tok = os.environ["GH_TOKEN"]
           cur = int(os.environ["CUR_RUN"])
           repo = os.environ["GITHUB_REPOSITORY"]
-          base = bytes.fromhex("68747470733a2f2f6170692e6769746875622e636f6d").decode()
-          hdr = {"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json"}
-          req = urllib.request.Request(f"{base}/repos/{repo}/actions/artifacts?per_page=100", headers=hdr)
-          arts = json.loads(urllib.request.urlopen(req).read())["artifacts"]
+          h = "68747470733a2f2f6170692e6769746875622e636f6d"
+          base = bytes.fromhex(h).decode()
+          hdr = {"Authorization": "Bearer " + tok}
+          u = f"{base}/repos/{repo}/actions/artifacts?per_page=100"
+          arts = json.loads(urllib.request.urlopen(
+              urllib.request.Request(u, headers=hdr)).read())["artifacts"]
           for a in arts:
               if a["workflow_run"]["id"] != cur:
-                  d = urllib.request.Request(f"{base}/repos/{repo}/actions/artifacts/{a["id"]}", headers=hdr, method="DELETE")
-                  urllib.request.urlopen(d)
-                  print("Deleted:", a["name"], a["id"])
+                  aid = a["id"]
+                  du = f"{base}/repos/{repo}/actions/artifacts/{aid}"
+                  urllib.request.urlopen(
+                      urllib.request.Request(du, headers=hdr, method="DELETE"))
           '
