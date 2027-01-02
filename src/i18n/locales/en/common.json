@@ -1,0 +1,9 @@
+{
+  "language": {
+    "title": "Language",
+    "description": "Choose the language used across the TeleDrive interface."
+  },
+  "common": {
+    "probing": "Checking link..."
+  }
+}

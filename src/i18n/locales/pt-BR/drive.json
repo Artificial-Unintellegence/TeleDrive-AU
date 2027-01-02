@@ -1,0 +1,74 @@
+{
+  "logoAlt": "TeleDrive Logo",
+  "actions": {
+    "close": "Close"
+  },
+  "splash": {
+    "connecting": "Connecting to Telegram..."
+  },
+  "nav": {
+    "myDrive": "My Drive",
+    "recent": "Recent",
+    "starred": "Starred",
+    "archived": "Archived",
+    "trash": "Trash",
+    "backups": "Backups",
+    "settings": "Settings"
+  },
+  "header": {
+    "searchPlaceholder": "Search in Drive",
+    "switchToLight": "Switch to Light Theme",
+    "switchToDark": "Switch to Dark Theme",
+    "settings": "Settings"
+  },
+  "indexQueue": {
+    "saveFailedTitle": "Index save failed — click to retry",
+    "liveSyncTitle": "Live multi-device sync",
+    "backupSnapshotTitle": "Backup snapshot in progress",
+    "saveFailed": "Save failed",
+    "retryingIn": "Retrying in {{seconds}}s",
+    "synced": "Synced",
+    "backupInProgress": "Backup in progress",
+    "syncing": "Syncing",
+    "retry": "Retry"
+  },
+  "dropOverlay": {
+    "title": "Drop files to upload to My Drive",
+    "description": "Release to begin uploading immediately"
+  },
+  "offlineBanner": "You are currently offline. Some features may be unavailable.",
+  "shortcuts": {
+    "title": "Keyboard Shortcuts",
+    "navigationGroup": "Navigation & Search",
+    "focusSearch": "Focus Search",
+    "focusSearchKeys": "/ or {{modKey}}F",
+    "clearSelection": "Clear selection / blur",
+    "scrollToTop": "Scroll to top",
+    "scrollToBottom": "Scroll to bottom",
+    "showHelp": "Show shortcuts help",
+    "selectionGroup": "Actions on Selection",
+    "selectAll": "Select all items",
+    "deselectAll": "Deselect all items"
+  },
+  "transfers": {
+    "active_one": "{{count}} transfer in progress",
+    "active_other": "{{count}} transfers in progress",
+    "complete_one": "{{count}} transfer complete",
+    "complete_other": "{{count}} transfers complete",
+    "failed_one": "{{count}} transfer failed",
+    "failed_other": "{{count}} transfers failed",
+    "downloads": "Downloads",
+    "uploads": "Uploads",
+    "pause": "Pause",
+    "resume": "Resume",
+    "cancel": "Cancel download",
+    "remove": "Remove",
+    "downloading": "Downloading",
+    "paused": "Paused",
+    "done": "Downloaded",
+    "cancelled": "Cancelled",
+    "failedStatus": "Failed",
+    "retry": "Retry"
+  },
+  "builtBy": "Built by Artificial-Unintellegence"
+}
